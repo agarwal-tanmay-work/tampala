@@ -3,7 +3,7 @@ import http from 'node:http'; import fs from 'node:fs/promises'; import path fro
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 for (const f of ['.env', '.env.local']) try { process.loadEnvFile(f); } catch {}
 const { default: api } = await import('./lib/handler.js');
-const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.txt': 'text/plain' };
 http.createServer(async (req, res) => {
   const p = new URL(req.url, 'http://x').pathname;
   if (p.startsWith('/api/')) return api(req, res);
