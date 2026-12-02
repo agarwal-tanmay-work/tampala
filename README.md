@@ -375,7 +375,7 @@ With a model: copy `.env.example` to `.env.local`, add a key, then `node --env-f
 
 ## Built with, and credits
 
-Built on 2 December 2026, after the start commit, with Claude Code (Claude Opus 5.5). **Models used by the product:** Gemini 3.5 Flash-Lite, then Gemini 3.1 Flash-Lite, then on Groq gpt-oss-120b for text and Qwen 3.8 27B for pictures. **Hosting:** Vercel, with Upstash Redis. **Libraries:** [rough.js](https://roughjs.com) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), both MIT, in `public/vendor`. **Fonts:** Bricolage Grotesque and Kalam from Google Fonts. Everything else is plain JavaScript with no build step. The demo video was recorded by script in Chromium on a local run of this code, with emulated phones and Chromium's test camera, and edited with ffmpeg.
+Built on 2 December 2026, after the start commit, with Claude Code (Claude Opus 5.5). **Models used by the product:** Gemini 3.5 Flash-Lite, then Gemini 3.1 Flash-Lite, then on Groq gpt-oss-120b for text and Qwen 3.8 27B for pictures. **Hosting:** Vercel, with Upstash Redis. **Libraries:** [rough.js](https://roughjs.com) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), both MIT, in `public/vendor`. **Fonts:** Bricolage Grotesque and Kalam from Google Fonts. Everything else is plain JavaScript with no build step. The demo video was recorded by script in Chromium on a local run of this code, with emulated phones and Chromium's test camera, and edited with ffmpeg. Its narration is a synthetic voice (Kokoro, open source, run locally through kokoro-js from our Teaser project); the music is the one Tampala makes in code.
 
 Close work, which we credit and do not claim to be ahead of. Besides the papers above:
 
