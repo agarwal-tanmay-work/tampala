@@ -1,13 +1,13 @@
 // Rule-based reader, used when no model is configured or the daily cap is reached. Always labelled in the UI.
 import { clauses, words, subjectOf, colourOf, actionOf, numberOf, placeOf, negated, DONT_KNOW, sentences } from './lexicon.js';
-export function offlineExtract(text) {
+export function offlineExtract(text, about = null) { // about: the thing a follow-up question was about
   if (DONT_KNOW.test(text)) return [];
-  const out = []; let last = null;
+  const out = []; let last = about ? { s: about, w: about } : null;
   const add = (subject, attr, value, quote) => out.push({ subject, attr, value: String(value), quote });
   for (const cl of clauses(text)) {
     const ws = words(cl), neg = negated(cl);
     const subs = []; ws.forEach((w, i) => { const s = subjectOf(w); if (s) subs.push({ s, i, w }); });
-    if (!subs.length && last && /^(and |then |and then )?(it|they|he|she)\b/i.test(cl)) subs.push({ s: last.s, i: 0, w: last.w });
+    if (!subs.length && last && (about || /^(and |then |and then )?(it|they|he|she)\b/i.test(cl))) subs.push({ s: last.s, i: 0, w: last.w });
     if (!subs.length) continue;
     for (const { s, i } of subs) {
       if (neg && new RegExp(`\\b(no|without|any)\\s+(a |an |any )?${ws[i]}`, 'i').test(cl)) add(s, 'present', 'no', cl);

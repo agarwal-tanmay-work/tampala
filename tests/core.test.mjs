@@ -80,3 +80,9 @@ test('one action per gap; one reason per rejection', () => {
   assert.match(measureReason({ brightness: 10, sharpness: 1, motion: 99 }), /dark/);
 });
 test('safety: accusations refused', () => { assert.equal(checkUse('he stole my bag').ok, false); assert.equal(checkUse('a red bag').ok, true); });
+test('a follow-up answer with "it" belongs to the thing asked about, and only if the witness said it before', () => {
+  const t = 'It was yellow, on the left.', L = offlineExtract(t, 'umbrella');
+  const k = verifyAll(L, [t, 'I saw an umbrella.']).kept.map(c => c.subject + c.attr + c.value);
+  assert.ok(k.includes('umbrellacolouryellow') && k.includes('umbrellaplaceleft'));
+  assert.equal(verifyAll(L, [t]).kept.length, 0);
+});

@@ -1,0 +1,82 @@
+// The film: real clips, painted memories, split screens and blank paper. Plays on a canvas and can be exported.
+import { prepareScene, paperLayer, drawThing, HUE, INK, GRAPHITE, PAPER } from './paint.js';
+import { makeMusic } from './music.js';
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+export function wrap(ctx, text, x, y, max, lh) {
+  let line = '', yy = y; for (const w of String(text).split(' ')) { if (ctx.measureText(line + w).width > max && line) { ctx.fillText(line.trim(), x, yy); line = ''; yy += lh; } line += w + ' '; }
+  ctx.fillText(line.trim(), x, yy); return yy + lh;
+}
+const font = (px, f = 'Bricolage Grotesque, system-ui, sans-serif', w = 600) => `${w} ${Math.round(px)}px ${f}`;
+function label(ctx, W, H, text) { const u = Math.min(W, H) / 100; ctx.font = font(u * 2.7); const w = ctx.measureText(text).width + u * 4; ctx.fillStyle = 'rgba(39,35,30,.88)'; ctx.fillRect(u * 3, u * 3, w, u * 5.4); ctx.fillStyle = PAPER; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, u * 5, u * 5.8); ctx.textBaseline = 'alphabetic'; }
+function caption(ctx, W, H, text) { const u = Math.min(W, H) / 100; ctx.font = font(u * 4.2, 'Kalam, cursive', 400); ctx.textAlign = 'center'; const w = Math.min(W * 0.9, ctx.measureText(text).width + u * 8); ctx.fillStyle = 'rgba(244,238,221,.94)'; ctx.fillRect(W / 2 - w / 2, H - u * 13, w, u * 9); ctx.fillStyle = INK; ctx.fillText(text.length > 70 ? text.slice(0, 68) + '…' : text, W / 2, H - u * 7.2, W * 0.86); }
+const isSplit = c => c.state === 'conflict' && ['colour', 'place', 'present', 'order', 'count'].includes(c.attr);
+export function captionsFor(scene) {
+  const out = [];
+  for (const it of scene) for (const f of [it.colour, it.present]) if (f.state === 'painted' || f.state === 'pencil') { const q = f.values[0].by[0].quote; out.push({ text: `“${q}” ${f.state === 'painted' ? `· ${plural(f.values[0].by.length, 'witness')}`.replace('witnesss', 'witnesses') + ' agreed' : '· one witness'}`, key: it.subject }); break; }
+  return out.slice(0, 5);
+}
+export async function buildFilm(film, { W = 1280, H = 720, clips = {}, onlyLabel = '' } = {}) {
+  try { await Promise.all([document.fonts.load('400 20px Kalam'), document.fonts.load('600 20px "Bricolage Grotesque"')]); } catch {}
+  const u = Math.min(W, H) / 100, segs = [], who = plural(film.people, 'witness').replace('witnesss', 'witnesses');
+  const add = (dur, draw, extra = {}) => segs.push({ dur, draw, ...extra });
+  add(3.2, (ctx, t) => {
+    ctx.drawImage(paperLayer(W, H), 0, 0); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.globalAlpha = Math.min(1, t * 3);
+    ctx.font = font(u * 10, 'Bricolage Grotesque, sans-serif', 800); wrap(ctx, film.title, W / 2, H * 0.42, W * 0.86, u * 11);
+    ctx.font = font(u * 4.4, 'Kalam, cursive', 400); ctx.fillStyle = '#5b544a'; ctx.fillText('filmed, remembered, or left blank', W / 2, H * 0.7); ctx.globalAlpha = 1; label(ctx, W, H, onlyLabel || 'TAMPALA · A RECONSTRUCTION, NOT EVIDENCE');
+  });
+  for (const b of film.beats) {
+    const v = clips[b.id];
+    if (v) { add(Math.min(6, Math.max(2, isFinite(v.duration) && v.duration || 5)), (ctx) => {
+      ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H); const vw = v.videoWidth || W, vh = v.videoHeight || H, k = Math.max(W / vw, H / vh);
+      if (v.readyState >= 2) ctx.drawImage(v, (W - vw * k) / 2, (H - vh * k) / 2, vw * k, vh * k); label(ctx, W, H, 'REAL CLIP · FILMED BY SOMEONE THERE'); caption(ctx, W, H, b.title);
+    }, { video: v }); continue; }
+    if (!b.scene.length && b.action !== 'PLAY') { add(3.6, (ctx, t) => {
+      ctx.drawImage(paperLayer(W, H), 0, 0); ctx.textAlign = 'center'; ctx.fillStyle = GRAPHITE; ctx.globalAlpha = Math.min(1, t * 2); ctx.font = font(u * 4.6, 'Kalam, cursive', 400);
+      wrap(ctx, 'Nobody filmed this part. Nobody remembered it. So it stays blank.', W / 2, H * 0.5, W * 0.8, u * 6.4); ctx.globalAlpha = 1; label(ctx, W, H, `LEFT BLANK · ${b.title.toUpperCase().slice(0, 40)}`);
+    }, { silent: true }); continue; }
+    const S = prepareScene(b.scene, W, H), caps = captionsFor(b.scene);
+    add(Math.max(6, 2.2 + caps.length * 1.7), (ctx, t) => { S.draw(ctx, Math.min(1, t * 1.25)); label(ctx, W, H, `RECONSTRUCTION · FROM ${who.toUpperCase()}' MEMORY`.replace("WITNESSES'", "WITNESSES’").replace("WITNESS'", "WITNESS’S")); if (caps.length) caption(ctx, W, H, caps[Math.min(caps.length - 1, Math.floor(t * caps.length))].text); });
+    for (const c of (b.conflicts || []).filter(isSplit).slice(0, 3)) add(4.4, (ctx, t) => split(ctx, W, H, u, c, t));
+  }
+  add(4.6, (ctx, t) => {
+    ctx.drawImage(paperLayer(W, H), 0, 0); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.globalAlpha = Math.min(1, t * 3);
+    const T = film.tally, clipsN = Object.keys(clips).length; ctx.font = font(u * 6.4, 'Bricolage Grotesque, sans-serif', 800); let y = H * 0.3;
+    for (const line of [`${plural(clipsN, 'real clip')}`, `${plural(T.painted, 'detail')} agreed`, `${plural(T.pencil, 'detail')} from one memory`, `${plural(T.conflict, 'disagreement')} kept`]) { ctx.fillText(line, W / 2, y); y += u * 9; }
+    ctx.font = font(u * 3.4, 'Kalam, cursive', 400); ctx.fillStyle = '#5b544a'; wrap(ctx, '“Agreed” means separate people said the same thing. It does not mean it is true.', W / 2, y + u * 2, W * 0.8, u * 5); ctx.globalAlpha = 1; label(ctx, W, H, 'TAMPALA · A RECONSTRUCTION, NOT EVIDENCE');
+  });
+  return { segs, W, H, dur: segs.reduce((n, s) => n + s.dur, 0) };
+}
+function split(ctx, W, H, u, c, t) {
+  ctx.drawImage(paperLayer(W, H), 0, 0); const tall = H > W, vs = c.values.slice(0, 2);
+  vs.forEach((v, i) => {
+    const x = tall ? 0 : i * W / 2, y = tall ? i * H / 2 : 0, w = tall ? W : W / 2, h = tall ? H / 2 : H, cx = x + w / 2, k = Math.min(w, h) / 260;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.globalAlpha = Math.min(1, Math.max(0, t * 4 - i * 0.6));
+    if (c.attr === 'order') { const [a, b] = c.subject.split('>'), first = v.value.replace(' first', ''), second = first === a ? b : a; drawThing(ctx, first, x + w * 0.3, y + h * 0.66, k * 0.6, { stroke: INK, fill: null }, 11, first); drawThing(ctx, second, x + w * 0.7, y + h * 0.66, k * 0.6, { stroke: GRAPHITE, fill: null, dash: true }, 12, second); }
+    else if (c.attr === 'present' && v.value === 'no') { ctx.fillStyle = GRAPHITE; ctx.textAlign = 'center'; ctx.font = font(u * 5, 'Kalam, cursive', 400); ctx.fillText('not there', cx, y + h * 0.5); }
+    else drawThing(ctx, c.subject, c.attr === 'place' ? x + w * ({ left: 0.25, middle: 0.5, right: 0.75 }[v.value] || 0.5) : cx, y + h * 0.68, k, { stroke: INK, fill: c.attr === 'colour' ? HUE[v.value.split('+')[0]] : null }, 21 + i, c.word);
+    ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.font = font(u * 4.4, 'Kalam, cursive', 400); ctx.fillText(`“${v.by[0].quote}”`.slice(0, 54), cx, y + h * 0.82, w * 0.88); ctx.font = font(u * 3.2); ctx.fillStyle = '#5b544a'; ctx.fillText(`said by ${v.by.length}`, cx, y + h * 0.89); ctx.restore();
+  });
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.beginPath(); if (tall) { ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); } else { ctx.moveTo(W / 2, u * 10); ctx.lineTo(W / 2, H); } ctx.stroke(); ctx.setLineDash([]);
+  label(ctx, W, H, 'WITNESSES DISAGREE · BOTH ARE SHOWN');
+}
+export function player(canvas, built, { onEnd, onTime } = {}) {
+  canvas.width = built.W; canvas.height = built.H; const ctx = canvas.getContext('2d'); let raf, t0, cur = -1, music = null, stopped = false;
+  const frame = now => {
+    if (stopped) return; let t = (now - t0) / 1000; onTime?.(Math.min(1, t / built.dur)); let i = 0; while (i < built.segs.length && t >= built.segs[i].dur) { t -= built.segs[i].dur; i++; }
+    if (i >= built.segs.length) { music?.stop(); cur = -1; return onEnd?.(); }
+    const s = built.segs[i]; if (i !== cur) { built.segs[cur]?.video?.pause(); cur = i; if (s.video) { s.video.currentTime = 0; s.video.play().catch(() => {}); } music?.quiet(!!s.silent); }
+    s.draw(ctx, t / s.dur); raf = requestAnimationFrame(frame);
+  };
+  return { play(audio = true) { stopped = false; cur = -1; music?.stop(); music = audio ? makeMusic() : null; t0 = performance.now(); raf = requestAnimationFrame(frame); return music; }, stop() { stopped = true; cancelAnimationFrame(raf); music?.stop(); built.segs.forEach(s => s.video?.pause()); }, still(i, t) { built.segs[i].draw(ctx, t); } };
+}
+export function exportFilm(canvas, built, onTime) {
+  return new Promise((ok, no) => {
+    const type = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported(t)); if (!type) return no(new Error('This browser cannot record video. Try Chrome or Edge.'));
+    const p = player(canvas, built, { onTime, onEnd: () => setTimeout(() => rec.stop(), 150) }); p.still(0, 1); const stream = canvas.captureStream(30), music = p.play(true); for (const tr of music.stream.getAudioTracks()) stream.addTrack(tr);
+    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4e6 }), parts = []; rec.ondataavailable = e => e.data.size && parts.push(e.data); rec.onstop = () => ok({ blob: new Blob(parts, { type }), ext: type.includes('mp4') ? 'mp4' : 'webm' }); rec.onerror = e => no(e.error); rec.start(500);
+  });
+}
+export async function loadClips(film, key) {
+  const clips = {}; await Promise.all(film.beats.filter(b => b.clip).map(async b => { try { const r = await fetch(b.clip + '?k=' + encodeURIComponent(key)); if (!r.ok) return; clips[b.id] = await videoFrom(await r.blob()); } catch {} })); return clips;
+}
+export const videoFrom = blob => new Promise((ok, no) => { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.onloadeddata = () => ok(v); v.onerror = () => no(new Error('clip')); v.src = URL.createObjectURL(blob); });
