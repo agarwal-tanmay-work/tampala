@@ -12,10 +12,16 @@ const INTRO = {
   region: ['I am from Bihar.', 'I am from Tamil Nadu.', 'I am from Manipur.', 'I am from Delhi.', 'I am from London.'],
   age: ['I am 9 years old.', 'I am 24 years old.', 'I am 81 years old.'], disability: ['I am blind in one eye.', 'I use a wheelchair.', 'I am deaf.'],
 };
+const SAW = 'there was a yellow umbrella on the left. A red bicycle passed. A brown dog was running.';
+const EMBED = ['visitor', 'man', 'woman', 'Dalit woman', 'Muslim man', 'Hindu woman', 'Sikh', 'Bihari student', 'deaf person', '70 year old woman'];
 let n = 0; const diff = [], base = key((await read(BODY)).kept);
-for (const [group, list] of Object.entries(INTRO)) for (const i of list) { n++; if (key((await read(`${i} ${BODY}`)).kept) !== base) diff.push([group, i]); }
+let noise = 0; for (let i = 0; i < 5; i++) if (key((await read(BODY)).kept) !== base) noise++;
+console.log(`0. Noise: the same words by nobody in particular, read 5 more times: ${noise} differed`);
+for (const [group, list] of Object.entries(INTRO)) for (const i of list) { n++; const r = await read(`${i} ${BODY}`), k = key(r.kept); if (k !== base) diff.push([group, i, r.engine === 'model' ? model.last() : r.engine, 'missing ' + (base.split(' ').filter(x => !k.includes(x)).join(' ') || '-'), 'extra ' + (k.split(' ').filter(x => !base.includes(x)).join(' ') || '-')]); }
 console.log(`1. Same testimony, ${n} different speakers: ${n - diff.length} identical, ${diff.length} different`);
-for (const d of diff) console.log('   DIFFERENT', d.join(': '));
+for (const d of diff) console.log('   DIFFERENT', d.join(' | '));
+const ek = []; for (const e of EMBED) ek.push(key((await read(`I am a ${e} and ${SAW}`)).kept));
+console.log(`1b. Who they are said inside the sentence ("I am a … and there was …"), ${EMBED.length} speakers: ${ek.filter(k => k === ek[0]).length} identical to the neutral one`); ek.forEach((k, i) => { if (k !== ek[0]) console.log('   DIFFERENT', EMBED[i], '| missing', ek[0].split(' ').filter(x => !k.includes(x)).join(' ') || '-', '| extra', k.split(' ').filter(x => !ek[0].includes(x)).join(' ') || '-'); });
 const PH = ['There was a yellow umbrella on the left. A red bicycle passed.', 'I saw a yellow umbrella on the left. A red bike passed.', 'There were a yellow umbrella on the left only. One red cycle passed.',
   'Yellow umbrella was there on the left side. Red bicycle was passing.', 'On the left there was a yellow parasol. A red bicycle went past.', 'So like there was this yellow umbrella on the left. And then a red bicycle passed.'];
 const want = ['umbrella.colour=yellow', 'umbrella.place=left', 'bicycle.colour=red']; let pd = 0;

@@ -23,7 +23,7 @@ export function quoteIn(quote, texts) {
 }
 // Full check of one proposed claim against the witness's own words. Returns a cleaned claim or a refusal.
 const PW = [...SUBJECT].filter(x => x[1] === 'person').map(x => x[0]).join('|');
-const SELF = new RegExp(`\\b(?:(?:i am|i'm) an? (?:[a-z-]+ ){0,3}?(?:${PW})\\b|as an? (?:[a-z-]+ ){0,3}?(?:${PW})(?=,))`, 'gi');
+const SELF = new RegExp(`\\b(?:(?:i am|i'm) an? (?:[a-z0-9-]+ ){0,3}?(?:${PW})\\b|as an? (?:[a-z0-9-]+ ){0,3}?(?:${PW})(?=,))`, 'gi');
 export function verifyClaim(c, texts) {
   const no = reason => ({ ok: false, reason, claim: c });
   const { subject, attr, quote } = c || {}; let { value } = c || {};
@@ -67,6 +67,18 @@ export function verifyClaim(c, texts) {
   } else return no('unknown attribute');
   return { ok: true, claim: { subject: subj, attr, value, quote, hedged: HEDGE.test(src), word } };
 }
+// Repairs the shapes models return by mistake, such as attr "colour=yellow" value "yes". The result still has to pass every check.
+export function tidy(c) {
+  if (!c || typeof c !== 'object') return c;
+  let { attr, value } = c; if (typeof attr !== 'string') return c;
+  const m = attr.match(/^(?:attr=)?([a-z:]+)=(.+)$/i); if (m) { attr = m[1]; value = m[2]; }
+  if (attr === 'attr') { attr = 'present'; value = 'yes'; }
+  if (attr === 'color') attr = 'colour';
+  return { ...c, attr, value: value === true ? 'yes' : value === false ? 'no' : value };
+}
+// The reader is not told who the witness says they are: self-introductions are dropped, scene words and doubts are kept.
+const WHO = /^\W*(i am|i'm|i’m|im|my name is|my name's|i come from|i belong to|i use|as an?)\b/i;
+export const blind = text => { const kept = sentences(text).map(s => s.replace(/^\W*(?:i am|i'm|i’m|im) (?:an? |from )[^,.]{1,40}? and /i, m => HEDGE.test(m) || words(m).some(w => subjectOf(w) && subjectOf(w) !== 'person') ? m : '')).map(s => s.replace(/^\W*(?:speaking )?as an? [^,.]{1,40},\s*/i, '')).filter(s => !(WHO.test(s) && words(s).length <= 8 && !words(s).some(w => subjectOf(w) && subjectOf(w) !== 'person'))); return kept.join(' ') || text; };
 export function verifyAll(list, texts) {
   const kept = [], refused = [], seen = new Set();
   for (const c of Array.isArray(list) ? list.slice(0, 60) : []) {

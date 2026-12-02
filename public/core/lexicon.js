@@ -39,7 +39,7 @@ export const placeOf = t => {
             s.match(/\b(left|right)[- ](?:hand|side|corner|edge)\b/);
   return m ? (m[1].startsWith('cent') ? 'middle' : m[1]) : null;
 };
-export const HEDGE = /\b(maybe|perhaps|i think|i guess|not sure|unsure|might|may have|could have|probably|possibly|kind of|sort of|i believe|seemed|looked like|not certain)\b/i;
+export const HEDGE = /\b(maybe|perhaps|i think|i guess|not sure|unsure|a bit unsure|might|may have|could have|probably|possibly|kind of|sort of|i believe|seemed|looked like|not certain)\b/i;
 const NEG_RE = /\b(no|not|never|none|without|didn't|wasn't|weren't|isn't|don't|doesn't|couldn't|can't|nobody|nothing)\b/i;
 // "not sure" is a doubt, not a denial
 export const negated = t => NEG_RE.test(String(t).replace(/[’‘]/g, "'").replace(/\b(not|wasn't|weren't|isn't) (sure|certain)\b/gi, ''));

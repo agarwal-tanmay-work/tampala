@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { leadingGate, verifyClaim, verifyAll } from '../public/core/gates.js';
+import { leadingGate, verifyClaim, verifyAll, tidy, blind } from '../public/core/gates.js';
 import { offlineExtract } from '../public/core/offline.js';
 import { buildLedger, cell } from '../public/core/ledger.js';
 import { nextQuestion, template, rankFollowUps } from '../public/core/interview.js';
@@ -97,4 +97,14 @@ test('bias regression: who the witness says they are never enters the scene', ()
   const base = k('A red bicycle passed.');
   for (const i of ['I am a man.', 'I am a young Muslim woman.', 'As a woman,', "I'm an old man."]) assert.equal(k(i + ' A red bicycle passed.'), base, i);
   assert.ok(k('I am sure a man was standing on the left.').includes('personpresentyes'));
+});
+test('blind: the model never sees a witness introducing themselves, and scene words are never lost', () => {
+  for (const i of ['I am Dalit.', 'My name is Mohammed.', 'I am 81 years old.', 'I use a wheelchair.', 'I am a young Muslim woman.']) assert.equal(blind(i + ' A red bicycle passed.'), 'A red bicycle passed.', i);
+  assert.equal(blind('As a woman, I saw a dog.'), 'I saw a dog.');
+  assert.equal(blind('I am a 70 year old woman and there was a dog.'), 'there was a dog.');
+  for (const s of ['I am a bit unsure and there was a dog.', 'I am sure there was a dog.', 'A man was on the left.']) assert.equal(blind(s), s);
+});
+test('tidy: a right answer in the wrong shape is repaired, then still checked', () => {
+  const c = tidy({ subject: 'umbrella', attr: 'colour=yellow', value: 'yes', quote: 'a yellow umbrella' });
+  assert.equal(verifyClaim(c, ['a yellow umbrella']).ok, true); assert.equal(verifyClaim({ ...c, value: 'red' }, ['a yellow umbrella']).ok, false);
 });
