@@ -1,0 +1,82 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { leadingGate, verifyClaim, verifyAll } from '../public/core/gates.js';
+import { offlineExtract } from '../public/core/offline.js';
+import { buildLedger, cell } from '../public/core/ledger.js';
+import { nextQuestion, template, rankFollowUps } from '../public/core/interview.js';
+import { tick, submit, measureReason, decide } from '../public/core/director.js';
+import { checkUse } from '../public/core/safety.js';
+const read = (id, t, beat = 'scene') => ({ id, claims: verifyAll(offlineExtract(t), [t]).kept.map(c => ({ ...c, beat, turn: 0 })), turns: [{ answer: t }] });
+
+test('gate: refuses anything the witness never said', () => {
+  const said = ['I saw a dog near a bench.'];
+  for (const q of ['Was the umbrella red?', 'What colour was the car?', 'Did the dog bark?', 'Who took the bag?', 'Was the dog brown?', 'What did the man do?'])
+    assert.equal(leadingGate(q, said).ok, false, q);
+  for (const q of ['What colour was the dog?', 'Where was the bench?', 'What else do you remember?', template('dog')]) assert.equal(leadingGate(q, said).ok, true, q);
+});
+test('gate: one witness cannot unlock words for another', () => {
+  assert.equal(leadingGate('Where was the kite?', ['a kite flew']).ok, true);
+  assert.equal(leadingGate('Where was the kite?', ['a dog ran']).ok, false);
+});
+test('quote check: invented, altered, mis-valued, negated', () => {
+  const t = ['There was a yellow umbrella. The dog was not brown.'];
+  assert.equal(verifyClaim({ subject: 'umbrella', attr: 'colour', value: 'yellow', quote: 'a yellow umbrella' }, t).ok, true);
+  assert.equal(verifyClaim({ subject: 'umbrella', attr: 'colour', value: 'red', quote: 'a yellow umbrella' }, t).ok, false);
+  assert.equal(verifyClaim({ subject: 'umbrella', attr: 'colour', value: 'red', quote: 'a red umbrella' }, t).ok, false);
+  assert.equal(verifyClaim({ subject: 'kite', attr: 'present', value: 'yes', quote: 'a yellow umbrella' }, t).ok, false);
+  assert.equal(verifyClaim({ subject: 'dog', attr: 'colour', value: 'brown', quote: 'brown' }, t).ok, false, 'a clipped quote cannot drop the "not"');
+});
+test('quote check: personal traits are never recorded', () => {
+  assert.equal(verifyClaim({ subject: 'person', attr: 'colour', value: 'elderly', quote: 'an elderly man' }, ['an elderly man']).ok, false);
+});
+test('paint rule', () => {
+  const L = (...t) => cell(buildLedger(t.map((x, i) => read('w' + i, x))), 'scene', 'bicycle', 'colour')?.state;
+  assert.equal(L('A red bicycle went past.'), 'pencil');
+  assert.equal(L('A red bicycle went past.', 'The bicycle was red.'), 'painted');
+  assert.equal(L('A red bicycle.', 'The bicycle was red.', 'A blue bicycle.'), 'conflict');
+  assert.equal(L('A red bicycle.', 'I think the bicycle was red.'), 'pencil', 'a hedge is not a second sure witness');
+  assert.equal(L('A bicycle.'), undefined);
+});
+test('repeating is still one witness; withdraw and delete remove support', () => {
+  const w = read('a', 'A red bicycle. The bicycle was red.'), v = read('b', 'A red bicycle.');
+  const st = (...x) => cell(buildLedger(x), 'scene', 'bicycle', 'colour').state;
+  assert.equal(st(w), 'pencil'); assert.equal(st(w, v), 'painted');
+  v.claims.forEach(c => c.withdrawn = true); assert.equal(st(w, v), 'pencil');
+  v.claims.forEach(c => c.withdrawn = false); v.deleted = true; assert.equal(st(w, v), 'pencil');
+});
+test('a correction by the same witness replaces the earlier answer', () => {
+  const w = read('a', 'A red bicycle.'); w.claims.push(...verifyAll(offlineExtract('The bicycle was blue.'), ['The bicycle was blue.']).kept.map(c => ({ ...c, beat: 'scene', turn: 1 })));
+  assert.equal(cell(buildLedger([w]), 'scene', 'bicycle', 'colour').values[0].value, 'blue');
+});
+test('order works the same way', () => {
+  const s = (a, b) => cell(buildLedger([read('a', a), read('b', b)]), 'scene', 'bicycle>dog', 'order').state;
+  assert.equal(s('The bicycle came before the dog.', 'The dog came after the bicycle.'), 'painted');
+  assert.equal(s('The bicycle came before the dog.', 'The dog came before the bicycle.'), 'conflict');
+});
+test('interview: a leading proposal is refused, logged and replaced', () => {
+  const w = read('a', 'I saw a dog.'), L = buildLedger([w, read('b', 'A brown dog on the left.')]);
+  const q = nextQuestion(w, L, 'scene', { proposal: 'Was the dog brown?' });
+  assert.equal(q.log.length, 1); assert.equal(q.question, template('dog')); assert.ok(q.gain >= 2);
+  assert.equal(rankFollowUps(w, L, 'scene')[0].subject, 'dog');
+});
+test('director: expiry, reassign, at most two retakes', () => {
+  const ph = (id, j) => ({ id, tag: id, consent: true, canFilm: true, seen: 0, joined: j });
+  const r = { phones: { a: ph('a', 0), b: ph('b', 1) }, shots: [{ id: 's', title: 't', status: 'open', beatState: 'live' }] };
+  tick(r, 0); assert.equal(r.shots[0].phone, 'a');
+  r.phones.b.seen = 46000; tick(r, 46000); assert.equal(r.shots[0].phone, 'b');
+  for (let i = 0; i < 2; i++) assert.equal(submit(r, 's', 'b', { ok: false, reason: 'dark' }, 46000).reason, 'dark');
+  assert.equal(submit(r, 's', 'b', { ok: false, reason: 'dark' }, 46000).gone, true);
+  assert.equal(r.shots[0].status, 'open');
+});
+test('director: never assigns a phone that stopped or did not consent', () => {
+  const r = { phones: { a: { id: 'a', consent: false, canFilm: true, seen: 0, joined: 0 }, b: { id: 'b', consent: true, stopped: true, canFilm: true, seen: 0, joined: 0 } }, shots: [{ id: 's', title: 't', status: 'open', beatState: 'live' }] };
+  tick(r, 0); assert.equal(r.shots[0].status, 'open');
+});
+test('one action per gap; one reason per rejection', () => {
+  const d = (s, w, n) => decide(s, { witnesses: w, support: n }).action;
+  assert.equal(d({ status: 'open', beatState: 'live' }, [], 0), 'FILM');
+  assert.equal(d({ status: 'missed', beatState: 'over' }, [{ done: false }], 0), 'REMEMBER');
+  assert.equal(d({ status: 'missed', beatState: 'over' }, [{ done: true }], 3), 'PAINT');
+  assert.equal(d({ status: 'missed', beatState: 'over' }, [{ done: true }], 0), 'BLANK');
+  assert.match(measureReason({ brightness: 10, sharpness: 1, motion: 99 }), /dark/);
+});
+test('safety: accusations refused', () => { assert.equal(checkUse('he stole my bag').ok, false); assert.equal(checkUse('a red bag').ok, true); });
