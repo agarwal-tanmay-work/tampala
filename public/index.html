@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tampala</title><meta name="description" content="Film it, remember it, or leave it blank. Never invent it."><link rel="stylesheet" href="/style.css"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f4eedd'/><path d='M6 22 L14 8 L18 18 L26 10' stroke='%23d1382c' stroke-width='4' fill='none'/></svg>"></head>
+<body><header class="top"><a class="brand" href="/">Tampala</a><span class="soft">roadtoycmu · Video generation</span></header>
+<main>
+  <h1>Film it, remember it, or leave it blank.</h1>
+  <p style="font-size:20px">Tampala turns everyone who was there into one film crew. It directs their phones, asks them what nobody filmed, and never invents the rest.</p>
+  <div class="row"><a class="btn go" href="/solo">Try it alone, 3 minutes</a><a class="btn" href="/host">Start a crew</a></div>
+  <div class="three" aria-label="How a detail is drawn">
+    <div><canvas id="c1" width="520" height="340"></canvas><h3>Two people agree: painted</h3><p class="soft small">Only code can unlock colour, by counting separate witnesses.</p></div>
+    <div><canvas id="c2" width="520" height="340"></canvas><h3>One person remembers: pencil</h3><p class="soft small">It stays grey until someone else says the same thing, unprompted.</p></div>
+    <div><canvas id="c3" width="520" height="340"></canvas><h3>Nobody remembers: blank</h3><p class="soft small">Empty paper. If people disagree, the film shows both.</p></div>
+  </div>
+  <h2>Why it needs an agent</h2>
+  <p>AI can now fill any gap in a memory with a convincing video. In one study of 200 people, AI-generated videos made from AI-edited images led to 2.05 times as many false memories as unedited images (arXiv 2409.08895). Tampala does the opposite. For each gap it picks one action: film it, ask about it without leading, or leave it alone.</p>
+</main>
+<footer>A reconstruction, not evidence. Rooms and clips delete themselves after 24 hours, or when you press delete.</footer>
+<script type="module">
+import { drawThing, paper, INK, GRAPHITE, HUE } from '/ui/paint.js';
+const go = () => { const d = (id, f) => { const x = document.getElementById(id).getContext('2d'); paper(x, 520, 340); f(x); };
+d('c1', x => { drawThing(x, 'umbrella', 150, 290, 1.9, { stroke: INK, fill: HUE.yellow }, 4); drawThing(x, 'bicycle', 370, 290, 1.6, { stroke: INK, fill: HUE.red }, 5); });
+d('c2', x => { drawThing(x, 'dog', 260, 270, 2.5, { stroke: GRAPHITE, fill: null, dash: true }, 6); x.fillStyle = GRAPHITE; x.font = '22px Kalam, cursive'; x.textAlign = 'center'; x.fillText('brown?', 260, 312); });
+d('c3', x => { x.strokeStyle = '#d8cfb8'; x.lineWidth = 2; x.strokeRect(1, 1, 518, 338); }); };
+go(); document.fonts.load('22px Kalam').then(go);
+</script></body></html>
