@@ -14,7 +14,7 @@
   <h2>Your film</h2><p style="font-size:20px" id="sum"></p><p>Two of these witnesses are <b>sample text we wrote</b>, not real people. The third is you. You never saw their words until now.</p>
   <div class="two"><div><div id="film"></div></div>
   <div><h3>Tap anything in the painting</h3><canvas class="film" id="tap"></canvas><div class="note" id="tapout">Tap something in the picture to see who supports it.</div><h3>What you said</h3><div id="mine2"></div></div></div>
-  <h2 style="margin-top:34px">How did it do?</h2><p>We drew the scene, so we know the answer. This counts only details Tampala painted.</p><div id="grade" class="note"></div><div class="row"><button id="again">Show the scene again</button></div><canvas class="film" id="scene2" width="1280" height="720" hidden></canvas>
+  <h2 style="margin-top:34px">How did it do?</h2><p>We drew the scene, so we know the answer. This counts only details Tampala painted.</p><div id="grade" class="note"></div><p id="audit" class="soft"></p><div class="row"><button id="again">Show the scene again</button></div><canvas class="film" id="scene2" width="1280" height="720" hidden></canvas>
   <h2 style="margin-top:34px">The ledger</h2><div id="ledger"></div>
   <details open><summary>What the harness did</summary><div class="log" id="log"></div></details>
   <div class="row"><button class="stop" id="wipe">Delete everything and start over</button></div>
@@ -24,7 +24,7 @@ import { $, esc, api, ledgerTable, tapScene, filmBox, attrName } from '/ui/commo
 import { sceneFrame, DUR, SAMPLES, grade } from '/ui/scene.js';
 import { offlineExtract } from '/core/offline.js'; import { verifyAll } from '/core/gates.js'; import { checkUse } from '/core/safety.js';
 import { buildLedger, sceneOf, tally } from '/core/ledger.js'; import { OPEN, nextQuestion, rankFollowUps } from '/core/interview.js'; import { measureReason } from '/core/director.js';
-import { openCamera, closeCamera, record } from '/ui/camera.js'; import { videoFrom } from '/ui/film.js'; import { drawThing, paper, INK, GRAPHITE, HUE } from '/ui/paint.js';
+import { openCamera, closeCamera, record } from '/ui/camera.js'; import { videoFrom } from '/ui/film.js'; import { audit, auditLine } from '/ui/audit.js'; import { drawThing, paper, INK, GRAPHITE, HUE } from '/ui/paint.js';
 const log = [], say = x => log.push(x); let engine = 'rules', clip = null;
 const me = { id: 'You', turns: [], claims: [] };
 const others = SAMPLES.map(s => ({ id: s.id, claims: verifyAll(offlineExtract(s.text), [s.text]).kept.map(c => ({ ...c, turn: 0, beat: 'scene' })) }));
@@ -69,8 +69,9 @@ $('#cgo').onclick = async () => {
   } catch (e) { cerr('That did not record. Try again or skip.'); $('#cgo').disabled = false; }
 };
 $('#cskip').onclick = () => { closeCamera(stream); say('You skipped filming'); finish(); };
-function finish() {
-  $('#main').hidden = true; $('#out').hidden = false; const L = ledger(), scene = sceneOf(L, 'scene'); for (const c of L) for (const v of c.values) for (const b of v.by) b.label = names[b.id];
+let audited = null;
+async function finish() {
+  $('#main').hidden = true; $('#out').hidden = false; const L = ledger(); let scene = sceneOf(L, 'scene'); if (!shown) { $('#sum').textContent = 'A viewer who knows nothing is checking the painting…'; if (engine === 'model') audited = await audit(scene, api, say); else say('AUDIT not run: no AI model connected'); } if (audited) { const plain = new Set(audited.scene.filter(s => s.plain).map(s => s.subject)); scene = scene.map(s => plain.has(s.subject) ? { ...s, plain: true } : s); $('#audit').textContent = auditLine(audited); } for (const c of L) for (const v of c.values) for (const b of v.by) b.label = names[b.id];
   const film = { title: 'A park, remembered', people: 3, tally: tally(L), beats: [{ id: 'scene', title: 'The scene', scene, action: 'PAINT', conflicts: L.filter(c => c.state === 'conflict') }, clip ? { id: 'clip', title: 'Where it was remembered', scene: [], action: 'PLAY' } : { id: 'clip', title: 'Where it was remembered', scene: [], action: 'BLANK' }] };
   filmBox($('#film'), film, clip ? { clip } : {}).then(() => { if (!shown) { shown = true; scrollTo(0, 0); $('#film [data-a=play]').click(); } }); tapScene($('#tap'), $('#tapout'), scene, names); mine($('#mine2')); $('#ledger').innerHTML = ledgerTable(L);
   const g = grade(L); $('#grade').innerHTML = `<b>${g.right.length} right, ${g.wrong.length} wrong, ${g.invented.length} that were never in the scene.</b>` + (g.wrong.length ? `<div>Wrong: ${esc(g.wrong.join(', '))}. Witnesses can agree and still be wrong.</div>` : '') + (g.invented.length ? `<div>Not in the scene: ${esc(g.invented.join(', '))}</div>` : '');

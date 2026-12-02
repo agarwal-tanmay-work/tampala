@@ -4,6 +4,8 @@ import { offlineExtract } from '../public/core/offline.js';
 import { buildLedger, cell } from '../public/core/ledger.js';
 import { nextQuestion, template, rankFollowUps } from '../public/core/interview.js';
 import { tick, submit, measureReason, decide } from '../public/core/director.js';
+import { compare, repair, auditLoop } from '../public/core/audit.js';
+import { sceneOf } from '../public/core/ledger.js';
 import { checkUse } from '../public/core/safety.js';
 const read = (id, t, beat = 'scene') => ({ id, claims: verifyAll(offlineExtract(t), [t]).kept.map(c => ({ ...c, beat, turn: 0 })), turns: [{ answer: t }] });
 
@@ -107,4 +109,19 @@ test('blind: the model never sees a witness introducing themselves, and scene wo
 test('tidy: a right answer in the wrong shape is repaired, then still checked', () => {
   const c = tidy({ subject: 'umbrella', attr: 'colour=yellow', value: 'yes', quote: 'a yellow umbrella' });
   assert.equal(verifyClaim(c, ['a yellow umbrella']).ok, true); assert.equal(verifyClaim({ ...c, value: 'red' }, ['a yellow umbrella']).ok, false);
+});
+test('a model answering "woman" or "bike" is folded to the same thing for everyone', () => {
+  assert.equal(verifyClaim({ subject: 'woman', attr: 'present', value: 'yes', quote: 'a woman' }, ['a woman']).claim.subject, 'person');
+  assert.equal(verifyClaim({ subject: 'bike', attr: 'present', value: 'yes', quote: 'a bike' }, ['a bike']).claim.subject, 'bicycle');
+});
+test('blind viewer: an invented thing or colour is caught, repaired and looked at again', async () => {
+  const scene = sceneOf(buildLedger([read('a', 'A pink cake. A dog ran.'), read('b', 'A cake.')]));
+  const bad = [{ thing: 'cake', colour: 'none', x: 50, y: 60 }, { thing: 'candle', x: 51, y: 50 }, { thing: 'dog', x: 20, y: 70 }];
+  assert.deepEqual(compare(bad, scene).invented.map(i => i.thing), ['candle']);
+  assert.equal(compare([{ thing: 'cake', colour: 'pink' }], scene).colour.length, 1, 'one witness said pink, so a painted pink is a fault');
+  assert.equal(compare([{ thing: 'puppy' }, { thing: 'ground line' }], scene).ok, true);
+  const places = () => [{ subject: 'cake', x: 50, y: 60 }, { subject: 'dog', x: 20, y: 70 }], log = []; let n = 0;
+  const r = await auditLoop(scene, { places, log: x => log.push(x), look: async () => n++ ? [{ thing: 'dog' }] : [{ thing: 'candle', x: 51, y: 50 }, { thing: 'dog', x: 20, y: 70 }] });
+  assert.equal(r.clean, true); assert.ok(r.scene.find(s => s.subject === 'cake').plain); assert.ok(!r.scene.find(s => s.subject === 'dog').plain);
+  assert.equal((await auditLoop(scene, { places, look: async () => null })).checked, false, 'no viewer is never reported as a pass');
 });

@@ -33,9 +33,9 @@ export function verifyClaim(c, texts) {
   if (!checkUse(src).ok) return no('accusation');
   if (markersIn(`${subject} ${value}`).length) return no('personal trait: never recorded');
   const qw = words(quote), sw = words(src), all = texts.flatMap(words);
-  const subj = subject.toLowerCase().trim(), known = SUBJECTS.includes(subj);
+  const subj = subjectOf(subject.toLowerCase().trim()) || subject.toLowerCase().trim(), known = SUBJECTS.includes(subj);
   if (attr === 'before') {
-    const other = String(value).toLowerCase(), has = k => sw.some(w => subjectOf(w) === k || singular(w) === k);
+    const other = subjectOf(String(value).toLowerCase()) || String(value).toLowerCase(), has = k => sw.some(w => subjectOf(w) === k || singular(w) === k);
     if (!has(subj) || !has(other) || subj === other) return no('order names something not in the quote');
     if (!/\b(before|after|then|first|next|later|followed)\b/i.test(src)) return no('no order word in the quote');
     if (/\b(run|runs|ran|running|chas\w+) after\b/i.test(src) && !/\b(before|first|next|later|followed)\b/i.test(src)) return no('a chase is not an order');

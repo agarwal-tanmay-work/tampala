@@ -58,10 +58,10 @@ export function drawThing(ctx, subject, x, y, scale, mode, seed = 1, word = '') 
 export function modeFor(item) {
   if (item.present.state === 'conflict') return { stroke: GRAPHITE, fill: null, dash: true };
   if (item.present.state !== 'painted') return { stroke: GRAPHITE, fill: null, dash: true };
-  const hue = item.colour.state === 'painted' ? HUE[item.colour.value.split('+')[0]] : null;
+  const hue = !item.plain && item.colour.state === 'painted' ? HUE[item.colour.value.split('+')[0]] : null;
   return { stroke: INK, fill: hue || null, dash: false };
 }
-export const actionOf = it => it.present.state === 'painted' && it.does.find(d => d.state === 'painted' && d.value === 'yes' && ['run', 'ride', 'fly', 'pass', 'roll', 'walk'].includes(d.action));
+export const actionOf = it => !it.plain && it.present.state === 'painted' && it.does.find(d => d.state === 'painted' && d.value === 'yes' && ['run', 'ride', 'fly', 'pass', 'roll', 'walk'].includes(d.action));
 const TALL = { dog: 64, bicycle: 66, ball: 34, cat: 84, car: 68, bus: 80, cyclist: 116, kite: 152, balloon: 134, bird: 122, person: 102 };
 export const closeUp = (it, W, H) => Math.min(W * 0.3 / (WIDE[it.subject] || 54), H * 0.48 / (TALL[it.subject] || 116));
 const WIDE = { bus: 78, car: 68, table: 66, bench: 64, cart: 64, stage: 86, banner: 62, fountain: 58, bicycle: 58, cyclist: 60, auto: 56 };
@@ -89,20 +89,20 @@ export function paper(ctx, W, H, seed = 3) {
 let cacheP = new Map();
 export function paperLayer(W, H) { const k = W + 'x' + H; if (!cacheP.has(k)) { const c = document.createElement('canvas'); c.width = W; c.height = H; paper(c.getContext('2d'), W, H); cacheP.set(k, c); } return cacheP.get(k); }
 // Pre-renders every element once, so film frames are cheap. Returns {draw(ctx, t), hits}
-export function prepareScene(scene, W, H) {
+export function prepareScene(scene, W, H, { notes: showNotes = true } = {}) {
   const { items, ground } = layout(scene, W, H);
   const layers = items.map(({ it, x, y, k, loose }) => {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d');
     const m = modeFor(it), seed = hash(it.subject), n = it.count.state === 'painted' ? Math.min(4, +it.count.value || 1) : 1;
     const act = actionOf(it), hw = halfWidth(it);
-    const c0 = document.createElement('canvas'); c0.width = W; c0.height = H; if (!m.dash) drawThing(c0.getContext('2d'), it.subject, x, y, k * (n > 1 ? 0.8 : 1), { stroke: GRAPHITE, fill: null, dash: true }, seed + 50, it.word);
-    for (let i = 0; i < n; i++) drawThing(cx, it.subject, x + (i - (n - 1) / 2) * 34 * k, y, k * (n > 1 ? 0.8 : 1), m, seed + i, it.word);
+    const c0 = document.createElement('canvas'); c0.width = W; c0.height = H; if (!m.dash) drawThing(c0.getContext('2d'), it.plain ? 'other' : it.subject, x, y, k * (n > 1 ? 0.8 : 1), { stroke: GRAPHITE, fill: null, dash: true }, seed + 50, it.word);
+    for (let i = 0; i < n; i++) drawThing(cx, it.plain ? 'other' : it.subject, x + (i - (n - 1) / 2) * 34 * k, y, k * (n > 1 ? 0.8 : 1), m, seed + i, it.word);
     if (act) { const rc = rough.canvas(c); for (let i = 0; i < 3; i++) rc.line(x - 57 * k, y - (20 + i * 16) * k, x - (70 - i * 4) * k, y - (20 + i * 16) * k, { seed: seed + i, stroke: INK, strokeWidth: 1.6 }); }
     cx.fillStyle = GRAPHITE; cx.textAlign = 'center'; cx.font = `${Math.max(21, 15 * k)}px Kalam, cursive`;
     const notes = [];
     if (m.dash) notes.push(it.present.state === 'conflict' ? 'disagreed' : 'one memory');
     if (it.colour.state === 'pencil') notes.push(it.colour.value.replace('+', ' and ') + '?'); else if (it.colour.state === 'conflict') notes.push(it.colour.values.map(v => v.value).join(' or ') + '?');
-    notes.forEach((t, i) => cx.fillText(t, x, y + (18 + i * 17) * Math.max(k, 1), hw * 2 * k));
+    if (showNotes) notes.forEach((t, i) => cx.fillText(t, x, y + (18 + i * 17) * Math.max(k, 1), hw * 2 * k));
     return { c, c0, it, x, y, k, loose, dash: m.dash, hw };
   });
   const solid = layers.filter(l => !l.dash);
