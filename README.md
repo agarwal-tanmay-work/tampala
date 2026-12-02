@@ -61,7 +61,7 @@ It needs an agent because every gap needs a different decision, some while the m
 
 ## Checks and real numbers
 
-`npm test` (25 tests) and `npm run eval`. Everything below was run on 2 Dec 2026. Testimonies, phones and interviews are **simulated by us**; no real crowd or real witness has been tested.
+`npm test` (26 tests) and `npm run eval`. Everything below was run on 2 Dec 2026. Testimonies, phones and interviews are **simulated by us**; no real crowd or real witness has been tested.
 
 Staged-scene cells are right, wrong, invented. The wrong and invented counts belong to the comparisons, not to Tampala.
 

@@ -30,3 +30,7 @@ test('a whole room: film one beat, remember the missed one, paint by agreement, 
   await P(R + 'delete', { host }); assert.equal((await P(R + 'view', { host })).s, 404);
 });
 test('accusations refused at the door', async () => { assert.equal((await P('rooms', { title: 'who stole my bag', beats: ['x'] })).s, 400); });
+test('over the AI limit a visitor still gets an answer, from the rule reader', async () => {
+  let last; for (let i = 0; i < 34; i++) last = await P('extract', { text: 'A red bicycle.' });
+  assert.equal(last.s, 200); assert.equal(last.engine, 'rules'); assert.ok(last.kept.length);
+});
