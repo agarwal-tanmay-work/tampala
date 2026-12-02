@@ -1,5 +1,5 @@
 // The film: real clips, painted memories, split screens and blank paper. Plays on a canvas and can be exported.
-import { prepareScene, paperLayer, drawThing, HUE, INK, GRAPHITE, PAPER } from './paint.js';
+import { prepareScene, paperLayer, drawThing, modeFor, actionOf, closeUp, HUE, INK, GRAPHITE, PAPER } from './paint.js';
 import { makeMusic } from './music.js';
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export function wrap(ctx, text, x, y, max, lh) {
@@ -10,16 +10,23 @@ const font = (px, f = 'Bricolage Grotesque, system-ui, sans-serif', w = 600) => 
 function label(ctx, W, H, text) { const u = Math.min(W, H) / 100; ctx.font = font(u * 2.7); const w = ctx.measureText(text).width + u * 4; ctx.fillStyle = 'rgba(39,35,30,.88)'; ctx.fillRect(u * 3, u * 3, w, u * 5.4); ctx.fillStyle = PAPER; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, u * 5, u * 5.8); ctx.textBaseline = 'alphabetic'; }
 function caption(ctx, W, H, text) { const u = Math.min(W, H) / 100; ctx.font = font(u * 4.2, 'Kalam, cursive', 400); ctx.textAlign = 'center'; const w = Math.min(W * 0.9, ctx.measureText(text).width + u * 8); ctx.fillStyle = 'rgba(244,238,221,.94)'; ctx.fillRect(W / 2 - w / 2, H - u * 13, w, u * 9); ctx.fillStyle = INK; ctx.fillText(text.length > 70 ? text.slice(0, 68) + '…' : text, W / 2, H - u * 7.2, W * 0.86); }
 const isSplit = c => c.state === 'conflict' && ['colour', 'place', 'present', 'order', 'count'].includes(c.attr);
+const ease = x => x < 0.5 ? 4 * x * x * x : 1 - (2 - 2 * x) ** 3 / 2, mid = (a, b, p) => a + (b - a) * p;
+// The camera starts wide on pencil, moves in on each thing as its colour arrives, then pulls back.
+function camera(S, W, H, t) {
+  const wide = { x: W / 2, y: H / 2, z: 1 }, n = S.solid.length; if (!n || t < 0.4) return { ...wide, at: null };
+  const stops = [wide, ...S.solid.map(l => ({ x: l.x, y: l.y, z: 1.9, it: l.it })), wide], p = Math.min(1, (t - 0.4) / 0.6) * (n + 1), i = Math.min(n, Math.floor(p)), e = ease(Math.min(1, (p - i) / 0.55)), a = stops[i], b = stops[i + 1];
+  const z = mid(a.z, b.z, e), hx = W / 2 / z, hy = H / 2 / z; return { x: Math.min(W - hx, Math.max(hx, mid(a.x, b.x, e))), y: Math.min(H - hy, Math.max(hy, mid(a.y, b.y, e))), z, at: e > 0.4 ? b.it : a.it };
+}
 export function captionsFor(scene) {
   const out = [];
   for (const it of scene) for (const f of [it.colour, it.present]) if (f.state === 'painted' || f.state === 'pencil') { const q = f.values[0].by[0].quote; out.push({ text: `“${q}” ${f.state === 'painted' ? `· ${plural(f.values[0].by.length, 'witness')}`.replace('witnesss', 'witnesses') + ' agreed' : '· one witness'}`, key: it.subject }); break; }
-  return out.slice(0, 5);
+  return out;
 }
 export async function buildFilm(film, { W = 1280, H = 720, clips = {}, onlyLabel = '' } = {}) {
   try { await Promise.all([document.fonts.load('400 20px Kalam'), document.fonts.load('600 20px "Bricolage Grotesque"')]); } catch {}
   const u = Math.min(W, H) / 100, segs = [], who = plural(film.people, 'witness').replace('witnesss', 'witnesses');
   const add = (dur, draw, extra = {}) => segs.push({ dur, draw, ...extra });
-  add(3.2, (ctx, t) => {
+  add(2.4, (ctx, t) => {
     ctx.drawImage(paperLayer(W, H), 0, 0); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.globalAlpha = Math.min(1, t * 3);
     ctx.font = font(u * 10, 'Bricolage Grotesque, sans-serif', 800); wrap(ctx, film.title, W / 2, H * 0.42, W * 0.86, u * 11);
     ctx.font = font(u * 4.4, 'Kalam, cursive', 400); ctx.fillStyle = '#5b544a'; ctx.fillText('filmed, remembered, or left blank', W / 2, H * 0.7); ctx.globalAlpha = 1; label(ctx, W, H, onlyLabel || 'TAMPALA · A RECONSTRUCTION, NOT EVIDENCE');
@@ -35,7 +42,11 @@ export async function buildFilm(film, { W = 1280, H = 720, clips = {}, onlyLabel
       wrap(ctx, 'Nobody filmed this part. Nobody remembered it. So it stays blank.', W / 2, H * 0.5, W * 0.8, u * 6.4); ctx.globalAlpha = 1; label(ctx, W, H, `LEFT BLANK · ${b.title.toUpperCase().slice(0, 40)}`);
     }, { silent: true }); continue; }
     const S = prepareScene(b.scene, W, H), caps = captionsFor(b.scene);
-    add(Math.max(6, 2.2 + caps.length * 1.7), (ctx, t) => { S.draw(ctx, Math.min(1, t * 1.25)); label(ctx, W, H, `RECONSTRUCTION · FROM ${who.toUpperCase()}' MEMORY`.replace("WITNESSES'", "WITNESSES’").replace("WITNESS'", "WITNESS’S")); if (caps.length) caption(ctx, W, H, caps[Math.min(caps.length - 1, Math.floor(t * caps.length))].text); });
+    const off = document.createElement('canvas'); off.width = W; off.height = H; const ox = off.getContext('2d');
+    add(Math.max(6, 3 + S.solid.length * 1.25), (ctx, t) => {
+      const c = camera(S, W, H, t), n = S.solid.length; S.draw(ox, t < 0.4 ? t : n ? 0.45 + 0.55 * Math.min(1, (t - 0.4) / 0.6 * (n + 1) / n) : 1); ctx.drawImage(off, c.x - W / 2 / c.z, c.y - H / 2 / c.z, W / c.z, H / c.z, 0, 0, W, H);
+      const cap = c.at ? caps.find(x => x.key === c.at.subject) : t < 0.4 ? { text: 'At first, everything is only pencil.' } : null; label(ctx, W, H, `RECONSTRUCTION · FROM ${who.toUpperCase()}' MEMORY`.replace("WITNESSES'", "WITNESSES’").replace("WITNESS'", "WITNESS’S")); if (cap) caption(ctx, W, H, cap.text); });
+    for (const it of b.scene.filter(actionOf).sort((x, y) => actionOf(y).values[0].by.length - actionOf(x).values[0].by.length).slice(0, 2)) add(3, follow(it, W, H, u));
     for (const c of (b.conflicts || []).filter(isSplit).slice(0, 3)) add(4.4, (ctx, t) => split(ctx, W, H, u, c, t));
   }
   add(4.6, (ctx, t) => {
@@ -45,6 +56,17 @@ export async function buildFilm(film, { W = 1280, H = 720, clips = {}, onlyLabel
     ctx.font = font(u * 3.4, 'Kalam, cursive', 400); ctx.fillStyle = '#5b544a'; wrap(ctx, '“Agreed” means separate people said the same thing. It does not mean it is true.', W / 2, y + u * 2, W * 0.8, u * 5); ctx.globalAlpha = 1; label(ctx, W, H, 'TAMPALA · A RECONSTRUCTION, NOT EVIDENCE');
   });
   return { segs, W, H, dur: segs.reduce((n, s) => n + s.dur, 0) };
+}
+// Close-up that stays on one agreed action. Nobody claimed a direction, and the label says so.
+function follow(it, W, H, u) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const k = closeUp(it, W, H), act = actionOf(it), g = H * 0.7, air = act.action === 'fly';
+  drawThing(c.getContext('2d'), it.subject, W / 2, g, k, modeFor(it), 31, it.word);
+  return (ctx, t) => {
+    ctx.drawImage(paperLayer(W, H), 0, 0); ctx.strokeStyle = GRAPHITE; ctx.lineWidth = u * 0.35; const off = (t * W * 1.5) % (W / 4);
+    for (let i = -1; i < 6; i++) { const x = i * W / 4 - off; ctx.beginPath(); ctx.moveTo(x, g + u * 2); ctx.lineTo(x + W / 7, g + u * 2.3); ctx.stroke(); }
+    ctx.drawImage(c, 0, (air ? Math.sin(t * 9) * u * 3 : -Math.abs(Math.sin(t * 16)) * u * 1.6));
+    label(ctx, W, H, `AGREED BY ${act.values[0].by.length} · DIRECTION NOT CLAIMED`); caption(ctx, W, H, `“${act.values[0].by[0].quote}”`);
+  };
 }
 function split(ctx, W, H, u, c, t) {
   ctx.drawImage(paperLayer(W, H), 0, 0); const tall = H > W, vs = c.values.slice(0, 2);

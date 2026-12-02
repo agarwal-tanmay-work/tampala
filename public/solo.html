@@ -2,16 +2,16 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Try Tampala alone</title><link rel="stylesheet" href="/style.css"></head>
 <body><header class="top"><a class="brand" href="/">Tampala</a><span class="soft" id="engine"></span></header>
 <main class="narrow" id="main">
-  <section id="s1"><h2>You will see a short scene once.</h2><p>It lasts 12 seconds. Then it is hidden, and Tampala asks what you remember. Nothing you type is stored on our server.</p><p class="soft small">Your answers are sent to our server to be read, and to an AI model if one is connected. Leave out names and private details.</p><div class="row"><button class="go" id="watch">Show me the scene</button></div></section>
+  <section id="s1"><h2>You are the third witness.</h2><p>Watch a 12 second scene once. Tampala asks what you saw, without hints, and paints a film from it. <b>It only gets colour where two people agree. What nobody remembers stays blank.</b></p><canvas class="film" id="peek" width="1280" height="400"></canvas><p class="soft small" style="margin-top:14px">Nothing you type is stored on our server. Your answers are sent there to be read, and to an AI model if one is connected. Leave out names and private details.</p><div class="row"><button class="go" id="watch">Show me the scene, 12 seconds</button></div></section>
   <section id="s2" hidden><canvas class="film" id="scene" width="1280" height="720"></canvas><div class="bar"><i id="sbar"></i></div><p class="soft">Just watch.</p></section>
   <section id="s3" hidden><p class="soft" id="step"></p><p class="q" id="q"></p><textarea id="a" aria-label="Your answer" placeholder="In your own words"></textarea><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="send">Send</button><button id="idk">I don’t know</button></div><div id="mine"></div></section>
   <section id="s4" hidden><h2>One thing can still be filmed.</h2><p>The scene is over, so it can only be remembered. But the place where you are remembering it is still here. Film it and it becomes a real clip.</p>
     <div class="note"><b>Your shot:</b> <span id="need">the space around you, wide and steady, 5 seconds</span></div><video class="cam" id="cam" playsinline muted hidden></video><div class="bar" id="rb" hidden><i id="rbar"></i></div><p class="err" id="cerr" role="status"></p>
     <label class="check"><input type="checkbox" id="cok"><span>I agree to use my camera for this one clip. No sound. The clip stays in this browser. If an AI model is connected, four small frames are checked and not stored. Please avoid filming people.</span></label>
-    <div class="row"><button class="go" id="cgo" disabled>Open camera</button><button id="cskip">Skip filming</button></div></section>
+    <div class="row"><button class="go" id="cgo" disabled>Open camera</button><button id="cskip">Skip, show my film</button></div></section>
 </main>
 <main id="out" hidden>
-  <h2>Your film</h2><p>Two of these witnesses are <b>sample text we wrote</b>, not real people. The third is you. You never saw their words until now.</p>
+  <h2>Your film</h2><p style="font-size:20px" id="sum"></p><p>Two of these witnesses are <b>sample text we wrote</b>, not real people. The third is you. You never saw their words until now.</p>
   <div class="two"><div><div id="film"></div></div>
   <div><h3>Tap anything in the painting</h3><canvas class="film" id="tap"></canvas><div class="note" id="tapout">Tap something in the picture to see who supports it.</div><h3>What you said</h3><div id="mine2"></div></div></div>
   <h2 style="margin-top:34px">How did it do?</h2><p>We drew the scene, so we know the answer. This counts only details Tampala painted.</p><div id="grade" class="note"></div><div class="row"><button id="again">Show the scene again</button></div><canvas class="film" id="scene2" width="1280" height="720" hidden></canvas>
@@ -24,13 +24,14 @@ import { $, esc, api, ledgerTable, tapScene, filmBox, attrName } from '/ui/commo
 import { sceneFrame, DUR, SAMPLES, grade } from '/ui/scene.js';
 import { offlineExtract } from '/core/offline.js'; import { verifyAll } from '/core/gates.js'; import { checkUse } from '/core/safety.js';
 import { buildLedger, sceneOf, tally } from '/core/ledger.js'; import { OPEN, nextQuestion, rankFollowUps } from '/core/interview.js'; import { measureReason } from '/core/director.js';
-import { openCamera, closeCamera, record } from '/ui/camera.js'; import { videoFrom } from '/ui/film.js';
+import { openCamera, closeCamera, record } from '/ui/camera.js'; import { videoFrom } from '/ui/film.js'; import { drawThing, paper, INK, GRAPHITE, HUE } from '/ui/paint.js';
 const log = [], say = x => log.push(x); let engine = 'rules', clip = null;
 const me = { id: 'You', turns: [], claims: [] };
 const others = SAMPLES.map(s => ({ id: s.id, claims: verifyAll(offlineExtract(s.text), [s.text]).kept.map(c => ({ ...c, turn: 0, beat: 'scene' })) }));
 const names = { You: 'You', S1: 'Sample 1 (we wrote it)', S2: 'Sample 2 (we wrote it)' };
 const ledger = () => buildLedger([...others, me]);
-const show = id => { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; scrollTo(0, 0); };
+{ const x = $('#peek').getContext('2d'); paper(x, 1280, 400); drawThing(x, 'umbrella', 230, 350, 2.5, { stroke: INK, fill: HUE.yellow }, 4); drawThing(x, 'dog', 640, 330, 2.9, { stroke: GRAPHITE, fill: null, dash: true }, 6); x.setLineDash([12, 10]); x.strokeStyle = GRAPHITE; x.strokeRect(900, 70, 300, 270); }
+let shown = false; const show = id => { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; scrollTo(0, 0); };
 api('health').then(h => { engine = h.model ? 'model' : 'rules'; $('#engine').textContent = h.model ? 'AI reader, checked by code' : 'Rule-based reader (no AI model connected)'; }).catch(() => $('#engine').textContent = 'Offline: rule-based reader');
 function playScene(canvas, done, bar) { const ctx = canvas.getContext('2d'), f = sceneFrame(1280, 720), t0 = performance.now(); const step = n => { const t = (n - t0) / 1000; f(ctx, Math.min(t, DUR)); if (bar) bar.style.transform = `scaleX(${Math.min(1, t / DUR)})`; t < DUR ? requestAnimationFrame(step) : done(); }; requestAnimationFrame(step); }
 $('#watch').onclick = () => { show('s2'); playScene($('#scene'), () => { $('#scene').width = 1; show('s3'); ask(); }, $('#sbar')); };
@@ -71,9 +72,9 @@ $('#cskip').onclick = () => { closeCamera(stream); say('You skipped filming'); f
 function finish() {
   $('#main').hidden = true; $('#out').hidden = false; const L = ledger(), scene = sceneOf(L, 'scene'); for (const c of L) for (const v of c.values) for (const b of v.by) b.label = names[b.id];
   const film = { title: 'A park, remembered', people: 3, tally: tally(L), beats: [{ id: 'scene', title: 'The scene', scene, action: 'PAINT', conflicts: L.filter(c => c.state === 'conflict') }, clip ? { id: 'clip', title: 'Where it was remembered', scene: [], action: 'PLAY' } : { id: 'clip', title: 'Where it was remembered', scene: [], action: 'BLANK' }] };
-  filmBox($('#film'), film, clip ? { clip } : {}); tapScene($('#tap'), $('#tapout'), scene, names); mine($('#mine2')); $('#ledger').innerHTML = ledgerTable(L);
+  filmBox($('#film'), film, clip ? { clip } : {}).then(() => { if (!shown) { shown = true; scrollTo(0, 0); $('#film [data-a=play]').click(); } }); tapScene($('#tap'), $('#tapout'), scene, names); mine($('#mine2')); $('#ledger').innerHTML = ledgerTable(L);
   const g = grade(L); $('#grade').innerHTML = `<b>${g.right.length} right, ${g.wrong.length} wrong, ${g.invented.length} that were never in the scene.</b>` + (g.wrong.length ? `<div>Wrong: ${esc(g.wrong.join(', '))}. Witnesses can agree and still be wrong.</div>` : '') + (g.invented.length ? `<div>Not in the scene: ${esc(g.invented.join(', '))}</div>` : '');
-  const T = tally(L); say(`LEDGER: ${T.painted} agreed, ${T.pencil} from one memory, ${T.conflict} disagreements`); $('#log').innerHTML = log.map(x => esc(x).replace(/^([A-Z]{3,})/, '<b>$1</b>')).join('\n'); window.__tampala = { L, film };
+  const T = tally(L); $('#sum').innerHTML = `<b>${T.painted}</b> details painted, <b>${T.pencil}</b> left in pencil, <b>${T.conflict}</b> ${T.conflict === 1 ? 'disagreement' : 'disagreements'} kept.`; say(`LEDGER: ${T.painted} agreed, ${T.pencil} from one memory, ${T.conflict} disagreements`); $('#log').innerHTML = log.map(x => esc(x).replace(/^([A-Z]{3,})/, '<b>$1</b>')).join('\n'); window.__tampala = { L, film };
 }
 $('#again').onclick = () => { const c = $('#scene2'); c.hidden = false; playScene(c, () => {}); }; $('#wipe').onclick = () => location.reload();
 </script></body></html>

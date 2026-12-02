@@ -61,16 +61,23 @@ export function modeFor(item) {
   const hue = item.colour.state === 'painted' ? HUE[item.colour.value.split('+')[0]] : null;
   return { stroke: INK, fill: hue || null, dash: false };
 }
+export const actionOf = it => it.present.state === 'painted' && it.does.find(d => d.state === 'painted' && d.value === 'yes' && ['run', 'ride', 'fly', 'pass', 'roll', 'walk'].includes(d.action));
+const TALL = { dog: 64, bicycle: 66, ball: 34, cat: 84, car: 68, bus: 80, cyclist: 116, kite: 152, balloon: 134, bird: 122, person: 102 };
+export const closeUp = (it, W, H) => Math.min(W * 0.3 / (WIDE[it.subject] || 54), H * 0.48 / (TALL[it.subject] || 116));
+const WIDE = { bus: 78, car: 68, table: 66, bench: 64, cart: 64, stage: 86, banner: 62, fountain: 58, bicycle: 58, cyclist: 60, auto: 56 };
+const halfWidth = it => Math.max(WIDE[it.subject] || 54, actionOf(it) ? 74 : 0);
 const SKY = new Set(['kite', 'bird', 'balloon']);
 export function layout(scene, W, H) {
   const tall = H > W, g = tall ? H * 0.66 : H * 0.8, bands = { left: [], middle: [], right: [] }, loose = [];
   for (const it of scene) (it.place.state === 'painted' && bands[it.place.value] ? bands[it.place.value] : loose).push(it);
   for (const it of loose) bands[['middle', 'left', 'right'].sort((a, b) => bands[a].length - bands[b].length)[0]].push(it);
-  const out = [], bw = W / 3;
+  const out = [], M = W * 0.035, bw = (W - 2 * M) / 3;
   ['left', 'middle', 'right'].forEach((b, bi) => bands[b].forEach((it, i) => {
-    const n = bands[b].length, per = tall ? 1 : n > 2 ? 2 : 3, cols = Math.min(n, per), k = Math.min(H / (tall ? 620 : n > 2 ? 440 : 330), bw / (cols * 112), tall ? H / (Math.max(n, 2) * 250) : 9);
-    const col = i % per, row = Math.floor(i / per), x = bi * bw + bw * (col + 0.5) / cols, y = g - row * H * (tall ? 0.17 : 0.36) + (SKY.has(it.subject) && !tall ? -H * 0.2 : 0);
-    out.push({ it, x, y: Math.max(y, 165 * k + H * 0.08), k, loose: loose.includes(it) });
+    const n = bands[b].length, per = tall ? 1 : n > 2 ? 2 : 3, cols = Math.min(n, per), rows = Math.ceil(n / per), wide = Math.max(...bands[b].map(halfWidth));
+    // every element, its label and its motion lines must fit inside its own slot
+    const k = Math.min(H / (tall ? 620 : 330), bw / (cols * 2 * wide), (g - H * 0.08) / (165 * rows)), top = 165 * k + H * 0.08, step = rows > 1 ? Math.min(H * 0.36, (g - top) / (rows - 1)) : 0;
+    const x = M + bi * bw + bw * (i % per + 0.5) / cols, y = g - Math.floor(i / per) * step - (SKY.has(it.subject) && rows === 1 ? H * 0.2 : 0);
+    out.push({ it, x, y: Math.max(y, top), k, loose: loose.includes(it) });
   }));
   return { items: out, ground: g };
 }
@@ -87,25 +94,32 @@ export function prepareScene(scene, W, H) {
   const layers = items.map(({ it, x, y, k, loose }) => {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d');
     const m = modeFor(it), seed = hash(it.subject), n = it.count.state === 'painted' ? Math.min(4, +it.count.value || 1) : 1;
-    const act = it.does.find(d => d.state === 'painted' && d.value === 'yes' && ['run', 'ride', 'fly', 'pass', 'roll', 'walk'].includes(d.action));
+    const act = actionOf(it), hw = halfWidth(it);
+    const c0 = document.createElement('canvas'); c0.width = W; c0.height = H; if (!m.dash) drawThing(c0.getContext('2d'), it.subject, x, y, k * (n > 1 ? 0.8 : 1), { stroke: GRAPHITE, fill: null, dash: true }, seed + 50, it.word);
     for (let i = 0; i < n; i++) drawThing(cx, it.subject, x + (i - (n - 1) / 2) * 34 * k, y, k * (n > 1 ? 0.8 : 1), m, seed + i, it.word);
-    if (act) { const rc = rough.canvas(c); for (let i = 0; i < 3; i++) rc.line(x - 62 * k, y - (20 + i * 16) * k, x - (86 - i * 5) * k, y - (20 + i * 16) * k, { seed: seed + i, stroke: INK, strokeWidth: 1.6 }); }
-    cx.fillStyle = GRAPHITE; cx.textAlign = 'center'; cx.font = `${Math.max(17, 15 * k)}px Kalam, cursive`;
+    if (act) { const rc = rough.canvas(c); for (let i = 0; i < 3; i++) rc.line(x - 57 * k, y - (20 + i * 16) * k, x - (70 - i * 4) * k, y - (20 + i * 16) * k, { seed: seed + i, stroke: INK, strokeWidth: 1.6 }); }
+    cx.fillStyle = GRAPHITE; cx.textAlign = 'center'; cx.font = `${Math.max(21, 15 * k)}px Kalam, cursive`;
     const notes = [];
     if (m.dash) notes.push(it.present.state === 'conflict' ? 'disagreed' : 'one memory');
     if (it.colour.state === 'pencil') notes.push(it.colour.value.replace('+', ' and ') + '?'); else if (it.colour.state === 'conflict') notes.push(it.colour.values.map(v => v.value).join(' or ') + '?');
-    notes.forEach((t, i) => cx.fillText(t, x, y + (18 + i * 17) * Math.max(k, 1), 118 * k));
-    return { c, it, x, y, k, loose };
+    notes.forEach((t, i) => cx.fillText(t, x, y + (18 + i * 17) * Math.max(k, 1), hw * 2 * k));
+    return { c, c0, it, x, y, k, loose, dash: m.dash, hw };
   });
+  const solid = layers.filter(l => !l.dash);
   return {
+    solid: solid.map(l => ({ it: l.it, x: l.x, y: l.y - 60 * l.k })),
     hits: layers.map(l => ({ it: l.it, x: l.x - 55 * l.k, y: l.y - 140 * l.k, w: 110 * l.k, h: 150 * l.k })),
     draw(ctx, t = 1) {
       ctx.drawImage(paperLayer(W, H), 0, 0);
       rough.canvas(ctx.canvas).line(W * 0.04, ground + 6, W * 0.96, ground + 4, { seed: 5, stroke: GRAPHITE, strokeWidth: 1.2, roughness: 2 });
-      const n = layers.length || 1;
+      // first everything is pencil; then colour floods in, only where the ledger unlocked it
+      const n = layers.length || 1, m = solid.length || 1, clamp = v => Math.min(1, Math.max(0, v));
+      const part = (img, x, w) => { if (w > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x, 0, w, H); ctx.clip(); ctx.drawImage(img, 0, 0); ctx.restore(); } };
       layers.forEach((l, i) => {
-        const p = Math.min(1, Math.max(0, (t * (n + 1) - i) / 1.6)); if (!p) return;
-        const x0 = l.x - 95 * l.k, w = 190 * l.k; ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, w * p, H); ctx.clip(); ctx.drawImage(l.c, 0, 0); ctx.restore();
+        const p0 = clamp((t / 0.4 * (n + 0.6) - i) / 1.6), x0 = l.x - (l.hw + 6) * l.k, w = (l.hw + 6) * 2 * l.k;
+        if (l.dash) return part(l.c, x0, w * p0);
+        const p1 = clamp(((t - 0.45) / 0.5 * (m + 0.4) - solid.indexOf(l)) / 1.4);
+        part(l.c, x0, w * p1); part(l.c0, x0 + w * p1, w * (p0 - p1));
       });
     },
   };

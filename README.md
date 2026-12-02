@@ -80,6 +80,8 @@ Tampala paints far fewer details. That is the trade: the rest stays in pencil. T
 
 ## Limits
 
+- In the film, the direction something moves is a drawing choice. Nobody is asked for it, and the label says so.
+
 - "Agreed" means separate people said the same thing. It does not mean true.
 - We have not tested whether the film changes anyone's memory.
 - Not tested on real phones or with real witnesses yet. Browser tests used a stand-in camera.
@@ -101,4 +103,12 @@ Optional settings are in `.env.example`: Gemini and Groq keys (Gemini first, Gro
 
 Built on 2 Dec 2026 with Claude Code (Claude Opus 5.5). Libraries: [rough.js](https://roughjs.com) (MIT) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), both in `public/vendor`. Fonts: Bricolage Grotesque and Kalam from Google Fonts. Everything else is plain JavaScript with no build step.
 
-Close work we learned from: Synthetic Human Memories (arXiv 2409.08895); VeriScene (2609.08342), which rebuilds crime scenes from evidence; Visual Reconstruction as Memory Negotiation (2608.07507), for oral history. We do not claim to be first.
+Close work, which we credit and do not claim to be ahead of:
+
+- **Synthetic Memories** by Domestic Data Streamers ([syntheticmemories.net](https://www.syntheticmemories.net)): human interviewers help one person rebuild a memory as images (from a search summary; the site did not load for us).
+- **VeriScene** ([arXiv 2609.08342](https://arxiv.org/abs/2609.08342)): an agent that rebuilds crime scenes from evidence. Tampala refuses evidence use.
+- **Visual Reconstruction as Memory Negotiation** ([arXiv 2608.07507](https://arxiv.org/abs/2608.07507)): AI images as provisional probes in oral history, comparing several narrators.
+- **RentAHuman**: agents commissioning people to do tasks, filming included (from a search summary, not opened by us).
+- **Vyclone**: multi-phone video, closed in 2016; we do not know why (from a search summary, not opened by us).
+
+arXiv 2409.08895, quoted above, is a study of false memories, not a product. We do not claim to be first.
