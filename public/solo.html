@@ -23,7 +23,7 @@
 import { $, esc, api, ledgerTable, tapScene, filmBox, attrName } from '/ui/common.js';
 import { sceneFrame, DUR, SAMPLES, grade } from '/ui/scene.js';
 import { offlineExtract } from '/core/offline.js'; import { verifyAll } from '/core/gates.js'; import { checkUse } from '/core/safety.js';
-import { buildLedger, sceneOf, tally } from '/core/ledger.js'; import { OPEN, nextQuestion, rankFollowUps } from '/core/interview.js'; import { measureReason } from '/core/director.js';
+import { buildLedger, sceneOf, tally } from '/core/ledger.js'; import { OPEN, nextQuestion, rankFollowUps } from '/core/interview.js'; import { measureReason } from '/core/director.js'; import { fresh, update, ATTRS } from '/core/learn.js';
 import { openCamera, closeCamera, record } from '/ui/camera.js'; import { videoFrom } from '/ui/film.js'; import { audit, auditLine } from '/ui/audit.js'; import { drawThing, paper, INK, GRAPHITE, HUE } from '/ui/paint.js';
 const log = [], say = x => log.push(x); let engine = 'rules', clip = null;
 const me = { id: 'You', turns: [], claims: [] };
@@ -35,7 +35,7 @@ let shown = false; const show = id => { for (const s of document.querySelectorAl
 api('health').then(h => { engine = h.model ? 'model' : 'rules'; $('#engine').textContent = h.model ? 'AI reader, checked by code' : 'Rule-based reader (no AI model connected)'; }).catch(() => $('#engine').textContent = 'Offline: rule-based reader');
 function playScene(canvas, done, bar) { const ctx = canvas.getContext('2d'), f = sceneFrame(1280, 720), t0 = performance.now(); const step = n => { const t = (n - t0) / 1000; f(ctx, Math.min(t, DUR)); if (bar) bar.style.transform = `scaleX(${Math.min(1, t / DUR)})`; t < DUR ? requestAnimationFrame(step) : done(); }; requestAnimationFrame(step); }
 $('#watch').onclick = () => { show('s2'); playScene($('#scene'), () => { $('#scene').width = 1; show('s3'); ask(); }, $('#sbar')); };
-let cur = { subject: null, question: OPEN }, asked = [];
+let cur = { subject: null, question: OPEN }, asked = [], learn = fresh();
 function ask() { $('#step').textContent = me.turns.length ? `Follow-up ${me.turns.length} of up to 3` : 'Tell it freely'; $('#q').textContent = cur.question; $('#a').value = ''; $('#a').focus(); mine($('#mine')); }
 function mine(el) {
   el.innerHTML = me.claims.length ? `<p class="soft small">Read from your words so far. Remove anything that is wrong.</p><ul class="chips">${me.claims.map((c, i) => c.attr === 'present' && me.claims.some(d => d.subject === c.subject && d.attr !== 'present') ? '' : `<li class="${c.withdrawn ? 'off' : ''}">${esc(c.word || c.subject)}${c.attr === 'present' ? (c.value === 'no' ? ' was not there' : '') : c.attr === 'before' ? ' before ' + esc(c.value) : `, ${esc(attrName(c.attr))}${c.attr.startsWith('does:') ? (c.value === 'no' ? ': no' : '') : ': ' + esc(c.value)}`}${c.hedged ? ' (unsure)' : ''}<button class="link" data-i="${i}">${c.withdrawn ? 'restore' : 'remove'}</button></li>`).join('')}</ul>` : '';
@@ -47,12 +47,12 @@ async function answer(text) {
   try { r = await api('extract', { text, about: cur.subject, prior }); if (r.refusedUse) { $('#err').textContent = r.refusedUse; return; } } catch { r = { ...verifyAll(offlineExtract(text, cur.subject), [text, ...prior]), engine: 'rules, in your browser' }; } finally { $('#send').disabled = $('#idk').disabled = false; }
   const turn = me.turns.length; me.turns.push({ answer: text }); me.claims.push(...r.kept.map(c => ({ ...c, beat: 'scene', turn })));
   say(`REMEMBER: ${r.kept.length} details kept, ${r.refused.length} refused (${r.engine})`); for (const x of r.refused.slice(0, 5)) say(`  refused ${x.claim?.subject}.${x.claim?.attr}: ${x.reason}`); if (r.flagged) say('  instruction-like text was treated as plain words');
-  if (cur.subject) asked.push(cur.subject);
-  const top = asked.length < 3 && rankFollowUps(me, ledger(), 'scene', asked)[0]; let proposal = null;
+  if (cur.subject) { asked.push(cur.subject); const mine = r.kept.filter(c => c.subject === cur.subject); learn = update(learn, { missing: cur.missing || [], answered: ATTRS.filter(a => mine.some(c => a === 'does' ? c.attr.startsWith('does:') : c.attr === a)) }); }
+  const top = asked.length < 3 && rankFollowUps(me, ledger(), 'scene', asked, learn)[0]; let proposal = null;
   if (top && engine === 'model') { try { const p = await api('phrase', { word: top.word, said: me.turns.map(t => t.answer) }); proposal = p.question; p.log.forEach(say); } catch {} }
-  const n = nextQuestion(me, ledger(), 'scene', { asked, max: 3, proposal }); n.log?.forEach(l => say(`REFUSED question “${l.refused}”: ${l.reason}`));
+  const n = nextQuestion(me, ledger(), 'scene', { asked, max: 3, proposal, learn }); n.log?.forEach(l => say(`REFUSED question “${l.refused}”: ${l.reason}`));
   if (n.done) { mine($('#mine')); return show('s4'); }
-  say(`ASK about your own word “${n.word}” (could settle ${n.gain} unresolved details)`); cur = n; ask();
+  say(`ASK about your own word “${n.word}” (expected value ${n.gain.toFixed(2)})`); cur = n; ask();
 }
 $('#send').onclick = () => { const t = $('#a').value.trim(); t ? answer(t) : $('#err').textContent = 'Say something, or press “I don’t know”.'; }; $('#idk').onclick = () => answer("I don't know");
 let stream = null, tries = 0; const cerr = t => $('#cerr').textContent = t;

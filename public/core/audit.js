@@ -2,13 +2,14 @@
 // Code then compares: anything it sees that no witness gave us is something the PAINTER invented, and gets repaired.
 import { subjectOf, colourOf, words } from './lexicon.js';
 const NEAR = { cyclist: ['bicycle', 'person'], bicycle: ['cyclist'], umbrella: [], cup: ['mug'], box: ['bag'], bag: ['box'], stage: ['banner'] };
+const ALIAS = { sphere: 'ball', circle: 'ball', orb: 'ball' };
 // the drawn ground line and paper are part of the page, not claims
 const PAGE = /\b(line|ground|floor|paper|background|horizon|shadow|text|label|motion|sketch)\b/i;
 export function compare(seen, scene, W = 100, H = 100) {
   const here = new Map(scene.filter(s => !s.plain).map(s => [s.subject, s])), out = { matched: [], invented: [], colour: [], unknown: [] };
   for (const s of Array.isArray(seen) ? seen.slice(0, 20) : []) {
     const name = String(s?.thing || '').toLowerCase(); if (!name || PAGE.test(name)) continue;
-    const subj = words(name).map(subjectOf).find(Boolean), x = Number(s.x), y = Number(s.y), at = Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+    const subj = words(name).map(w => ALIAS[w] || subjectOf(w)).find(Boolean), big = Math.max(Number(s.x), Number(s.y)) > 100 ? 10 : 1, x = Number(s.x) / big, y = Number(s.y) / big, at = Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
     if (!subj) { out.unknown.push(name); continue; }
     const it = here.get(subj) || (NEAR[subj] || []).map(k => here.get(k)).find(Boolean);
     if (!it) { out.invented.push({ thing: name, at }); continue; }

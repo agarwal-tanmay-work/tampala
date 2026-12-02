@@ -6,6 +6,7 @@ import { nextQuestion, template, rankFollowUps } from '../public/core/interview.
 import { tick, submit, measureReason, decide } from '../public/core/director.js';
 import { compare, repair, auditLoop } from '../public/core/audit.js';
 import { sceneOf } from '../public/core/ledger.js';
+import { fresh, update, mean, expected } from '../public/core/learn.js';
 import { checkUse } from '../public/core/safety.js';
 const read = (id, t, beat = 'scene') => ({ id, claims: verifyAll(offlineExtract(t), [t]).kept.map(c => ({ ...c, beat, turn: 0 })), turns: [{ answer: t }] });
 
@@ -124,4 +125,9 @@ test('blind viewer: an invented thing or colour is caught, repaired and looked a
   const r = await auditLoop(scene, { places, log: x => log.push(x), look: async () => n++ ? [{ thing: 'dog' }] : [{ thing: 'candle', x: 51, y: 50 }, { thing: 'dog', x: 20, y: 70 }] });
   assert.equal(r.clean, true); assert.ok(r.scene.find(s => s.subject === 'cake').plain); assert.ok(!r.scene.find(s => s.subject === 'dog').plain);
   assert.equal((await auditLoop(scene, { places, look: async () => null })).checked, false, 'no viewer is never reported as a pass');
+});
+test('learner: kinds of detail that get answered are worth more, and nothing about a person is stored', () => {
+  let L = fresh(); for (let i = 0; i < 6; i++) L = update(L, { missing: ['colour', 'place'], answered: ['colour'] });
+  assert.ok(mean(L.ask.colour) > 0.8 && mean(L.ask.place) < 0.2); assert.ok(expected('colour', ['pencil'], L) > expected('place', ['pencil'], L));
+  assert.deepEqual(Object.keys(L).sort(), ['agree', 'ask']); assert.deepEqual(Object.keys(L.ask), ['colour', 'place', 'does']);
 });

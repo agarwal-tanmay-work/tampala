@@ -8,6 +8,6 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "eval": "node evals/bias.mjs && node evals/director.mjs && node evals/scene.mjs"
+    "eval": "node evals/bias.mjs && node evals/director.mjs && node evals/questions.mjs && node evals/scene.mjs"
   }
 }
