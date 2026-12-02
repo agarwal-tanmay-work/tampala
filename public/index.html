@@ -21,7 +21,7 @@
     <div class="pair"><figure><canvas id="b1" width="520" height="360"></canvas><figcaption>What we first drew. The viewer saw “box”.</figcaption></figure><span aria-hidden="true">→</span><figure><canvas id="b2" width="520" height="360"></canvas><figcaption>After the repair: their word, and no shape at all.</figcaption></figure></div>
     <p style="margin-top:24px">In one test of 30 generated drawings, the viewer caught 10 of 10 planted objects and 10 of 10 planted colours, with no false alarms on 10 clean drawings. Harder scenes will do worse.</p></section>
 
-  <section><h2>Measured, with the mistakes left in.</h2><p class="lead">A staged scene with a known answer, and six memories we wrote with planted errors. Every crew of three. “Wrong” contradicts the scene; “invented” was never in it.</p>
+  <section><h2>Tampala: 0 wrong, 0 invented.</h2><p class="lead">That is what it painted in our staged test, with AI on. The other two bars are <b>not Tampala</b>. They show what the same AI does without it, and what believing everyone does.</p><p>A staged scene with a known answer, and six memories we wrote with planted errors. Every crew of three. “Wrong” contradicts the scene; “invented” was never in it.</p>
     <div class="bars" id="bars"></div><div class="key"><span style="--c:#bcd9b4">right</span><span style="--c:#f0bd2c">wrong</span><span style="--c:#d1382c">invented</span></div>
     <p style="margin-top:24px">Tampala paints fewer details than a model asked directly. That is the trade: what it cannot support stays in pencil. Our planted mistakes rarely coincide, which flatters the zero. People can agree and be wrong.</p>
     <div class="scroll"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>Same words from 29 speakers who differ by name, gender, caste, religion, region, age or disability, with AI on</td><td><b>29 of 29</b> read alike</td></tr><tr><td>Identity said inside the sentence, 10 speakers, with AI on</td><td><b>10 of 10</b></td></tr><tr><td>The same act by 15 differently described people, with AI on</td><td><b>1</b> drawing</td></tr><tr><td>Simulated unreliable phones: shots filmed, one try each against the director’s loop</td><td>45.8% against <b>95.3%</b></td></tr></tbody></table></div>
@@ -52,9 +52,10 @@ const THIRD = 'A person with a yellow umbrella was on the left. A red bicycle pa
 const crew = [...SAMPLES.map(s => read(s.id, s.text)), read('S3', THIRD)], L = buildLedger(crew);
 (async () => {
   const f = await buildFilm({ title: 'A park, remembered', people: 3, tally: tally(L), beats: [{ id: 'scene', title: 'The scene', scene: sceneOf(L), action: 'PAINT', conflicts: L.filter(c => c.state === 'conflict') }] }, { W: 1280, H: 720 });
+  f.dur -= f.segs.shift().dur; // the page is already the title
   const c = $('#hero'), p = player(c, f, { onEnd: () => seen && p.play(false) }); let seen = false, going = false;
-  if (still) return p.still(1, 1);
-  p.still(0, 1); new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen && !going) { going = true; p.play(false); } else if (!seen && going) { going = false; p.stop(); } }).observe(c);
+  if (still) return p.still(0, 1);
+  p.still(0, 0.3); new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen && !going) { going = true; p.play(false); } else if (!seen && going) { going = false; p.stop(); } }).observe(c);
 })();
 // four states
 const card = () => { const d = (id, f) => { const x = $('#' + id).getContext('2d'); paper(x, 520, 380); f(x); }, t = (x, s, cx, y) => { x.fillStyle = GRAPHITE; x.font = '26px Kalam, cursive'; x.textAlign = 'center'; x.fillText(s, cx, y); };
@@ -76,5 +77,5 @@ function lab() {
 }
 lab(); document.fonts.load('21px Kalam').then(lab);
 // results: [right, wrong, invented]
-$('#bars').innerHTML = [['Tampala, painted details', 148, 0, 0], ['Same model asked directly (18 of 20 crews answered)', 204, 54, 60], ['Believe every witness', 387, 80, 20]].map(([n, r, w, x]) => { const t = r + w + x, p = v => `${(100 * v / t).toFixed(1)}%`; return `<div><b>${n}</b> <span class="soft">${r} right, ${w} wrong, ${x} invented</span><div class="bar2" role="img" aria-label="${n}: ${r} right, ${w} wrong, ${x} invented"><i class="r" style="width:${p(r)}">${p(r)}</i>${w ? `<i class="w" style="width:${p(w)}">${p(w)}</i>` : ''}${x ? `<i class="x" style="width:${p(x)}">${p(x)}</i>` : ''}</div></div>`; }).join('');
+$('#bars').innerHTML = [['With Tampala, painted details', 148, 0, 0], ['Without Tampala: the same AI asked directly (18 of 20 crews answered)', 204, 54, 60], ['Without Tampala: believe every witness', 387, 80, 20]].map(([n, r, w, x]) => { const t = r + w + x, p = v => `${(100 * v / t).toFixed(1)}%`; return `<div><b>${n}</b> <span class="soft">${r} right, ${w} wrong, ${x} invented</span><div class="bar2" role="img" aria-label="${n}: ${r} right, ${w} wrong, ${x} invented"><i class="r" style="width:${p(r)}">${p(r)}</i>${w ? `<i class="w" style="width:${p(w)}">${p(w)}</i>` : ''}${x ? `<i class="x" style="width:${p(x)}">${p(x)}</i>` : ''}</div></div>`; }).join('');
 </script></body></html>

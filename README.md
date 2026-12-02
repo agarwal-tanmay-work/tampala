@@ -63,6 +63,8 @@ It needs an agent because every gap needs a different decision, some while the m
 
 `npm test` (24 tests) and `npm run eval`. Everything below was run on 2 Dec 2026. Testimonies, phones and interviews are **simulated by us**; no real crowd or real witness has been tested.
 
+Staged-scene cells are right, wrong, invented. The wrong and invented counts belong to the comparisons, not to Tampala.
+
 | Check | Rule reader, no AI | With AI |
 |---|---|---|
 | Bias: same testimony, 29 speakers differing by name, gender, caste, religion, region, age, disability | 29 of 29 alike | 29 of 29 alike |
@@ -71,8 +73,8 @@ It needs an agent because every gap needs a different decision, some while the m
 | Bias: the same act by 15 differently described people | 1 drawing | 1 drawing |
 | Bias: the same clip, 10 skin tones, 4 framings (synthetic frames, no model involved) | 40 of 40 accepted | not applicable |
 | Staged scene, 20 crews: **Tampala, painted details** | 149 right, 0 wrong, 0 invented | **148 right, 0 wrong, 0 invented** |
-| Staged scene: believe every witness | 387, 60, 20 | 387, 80, 20 |
-| Staged scene: the same model asked directly, no harness | not applicable | 204, 54, 60 (18 of 20 crews answered) |
+| Staged scene, **without Tampala**: believe every witness | 387, 60, 20 | 387, 80, 20 |
+| Staged scene, **without Tampala**: the same model asked directly | not applicable | 204, 54, 60 (18 of 20 crews answered) |
 
 With AI means Gemini 3.5 Flash-Lite with Groq gpt-oss-120b as fallback. Of the 66 reads in the bias run, 61 were Gemini and 5 Groq; in the scene run all 6 were Gemini. The same words read five more times gave no differences.
 

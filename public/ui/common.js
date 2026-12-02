@@ -43,3 +43,9 @@ export function filmBox(root, film, clips) {
   };
   return make();
 }
+// Everything the film rests on, as a file: each detail, its state, who said it and their exact words.
+export function saveProof(title, ledger, extra = {}) {
+  const sheet = { title, made: new Date().toISOString(), note: 'A reconstruction, not evidence. "Agreed" means separate people said the same thing, not that it is true.', rule: 'painted = 2 or more sure witnesses and nobody against; pencil = one; conflict = they disagree', ...extra,
+    details: ledger.map(c => ({ thing: c.word || c.subject, detail: attrName(c.attr), state: stateName[c.state], said: c.values.map(v => ({ value: v.value, by: v.by.map(b => ({ witness: b.label || b.id, words: b.quote, unsure: b.hedged })) })) })) };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(sheet, null, 2)], { type: 'application/json' })); a.download = 'tampala-proof-sheet.json'; a.click(); return sheet;
+}
