@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tampala crew</title><link rel="stylesheet" href="/style.css"></head>
 <body><header class="top"><a class="brand" href="/">Tampala</a><span class="soft" id="engine"></span></header>
 <main class="narrow" id="make"><h2>Start a crew</h2><p>Name the moment and the shots you want. Phones join by scanning a code, and Tampala directs them.</p>
-  <label>The moment<input type="text" id="title" maxlength="80" placeholder="Aarav and friends’ picnic"></label>
+  <label>The moment<input type="text" id="title" maxlength="80" placeholder="Saturday picnic"></label>
   <div class="row"><button id="plan">Suggest shots</button><span class="small soft" id="pmsg"></span></div>
   <label>Shots, one per line<textarea id="beats" maxlength="400" placeholder="Everyone arriving&#10;The cake&#10;The last song"></textarea></label>
   <p class="soft small">Everything in a room deletes itself after 24 hours, or when you press delete.</p><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="open">Open the room</button></div></main>
@@ -24,7 +24,7 @@ async function poll() {
 }
 function render(v) {
   $('#rt').textContent = v.title; $('#phase').textContent = v.phase === 'film' ? 'Filming. Mark each shot as it starts and ends.' : v.phase === 'remember' ? 'Over. Tampala is asking each witness, privately, about what was not filmed.' : 'Every shot was filmed.';
-  const html = v.shots.map(s => { const b = v.beats.find(b => b.id === s.id); return `<div class="shot"><b>${esc(s.title)}</b><div class="small">${word[s.state]}, ${st[s.status]}${s.phone ? ` by phone ${esc(s.phone)}, ${Math.ceil(s.left / 1000)} s left` : ''}</div><div class="small"><b>${b.action}</b>: ${esc(b.why)}</div>${s.status === 'filmed' ? '' : `<div class="row"><button data-s="${s.id}" data-v="live" ${s.state === 'live' ? 'disabled' : ''}>Happening now</button><button data-s="${s.id}" data-v="over" ${s.state === 'over' ? 'disabled' : ''}>It’s over</button></div>`}</div>`; }).join('');
+  const html = v.shots.map(s => { const b = v.beats.find(b => b.id === s.id); return `<div class="shot"><b>${esc(s.title)}</b><div class="small">${word[s.state]}, ${st[s.status]}${s.phone ? ` by phone ${esc(s.phone)}${s.left > 0 ? `, ${Math.ceil(s.left / 1000)} s left` : ""}` : ''}</div><div class="small"><b>${b.action}</b>: ${esc(b.why)}</div>${s.status === 'filmed' ? '' : `<div class="row"><button data-s="${s.id}" data-v="live" ${s.state === 'live' ? 'disabled' : ''}>Happening now</button><button data-s="${s.id}" data-v="over" ${s.state === 'over' ? 'disabled' : ''}>It’s over</button></div>`}</div>`; }).join('');
   if (html !== last) { last = html; $('#shots').innerHTML = html; $('#shots').querySelectorAll('button').forEach(b => b.onclick = async () => { b.disabled = true; await api(`rooms/${R.id}/beat`, { host: R.host, shot: b.dataset.s, state: b.dataset.v }).catch(e => $('#err2').textContent = e.message); poll(); }); }
   $('#phones').innerHTML = v.phones.length ? v.phones.map(p => `<div>Phone ${esc(p.tag)}: ${p.stopped ? 'stopped' : p.done ? 'finished' : p.here ? 'here' : 'away'}${p.answers ? `, ${p.answers} answers` : ''}</div>`).join('') : 'Nobody yet.';
   const L = $('#log'), t = v.log.map(l => esc(l.x).replace(/^([A-Z]{3,})/, '<b>$1</b>')).join('\n'); if (L.innerHTML !== t) { L.innerHTML = t; L.scrollTop = 1e6; }
