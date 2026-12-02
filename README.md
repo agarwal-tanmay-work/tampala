@@ -35,7 +35,7 @@ It needs an agent because every gap needs a different decision, some while the m
                                                │                          │
                                              BLANK                      PAINT ── code unlocks colour
                                                                           │
-                              redraw as a plain tag ◄── invented? ── BLIND VIEWER looks at the picture
+                              replace with their word ◄── invented? ── BLIND VIEWER looks at the picture
 ```
 
 | Part | What it is | Where |
@@ -50,7 +50,7 @@ It needs an agent because every gap needs a different decision, some while the m
 - **Leading-question gate.** A follow-up may contain only neutral question words and words *that same witness* already used. Code refuses the rest, then a second model check looks. Refusals are logged and replaced with a safe template. Shot titles never reach a witness.
 - **Quote check.** Every claim carries a quote that code finds in that witness's own words, and the colour, place, number or action must be in it. A clipped quote cannot hide a "not", and "I think" stays a doubt.
 - **Paint rule.** Two separate sure witnesses and nobody against: painted. One: pencil. Disagreement: split screen showing both. None: blank. Order of events works the same way.
-- **Blind viewer.** A model that has seen only the finished picture says what is in it. Code compares that with the ledger. Anything nobody said, or a colour nobody agreed, is redrawn as a plain tag with the witness's own word, and looked at again. In testing it saw our cake as a "box", and the harness redrew it. Two rounds at most; if it still disagrees, or was not available, the page says so.
+- **Blind viewer.** A model that has seen only the finished picture says what is in it. Code compares that with the ledger. Anything nobody said, or a colour nobody agreed, is replaced by the witness's own word, underlined, with no shape, and looked at again. In testing it saw our first cake as a "box", and the harness replaced it. Two rounds at most; if it still disagrees, or was not available, the page says so.
 - **Learned questions.** Beta posteriors per *kind* of detail (colour, place, action) are updated from each answer in the room, and the next question is the one with the highest expected value. Nothing is learned about any person.
 - **Blind reading.** Self-introductions ("I am Dalit", "I am a deaf man and…") are removed before a reader sees the words. One rule reader fills what the model misses, the same for everyone.
 - **Directing.** Phones are chosen by availability only: fewest shots given, then longest waiting. Two retakes at most, one fixable reason each. No person or phone is scored.
@@ -61,7 +61,7 @@ It needs an agent because every gap needs a different decision, some while the m
 
 ## Checks and real numbers
 
-`npm test` (23 tests) and `npm run eval`. Everything below was run on 2 Dec 2026. Testimonies, phones and interviews are **simulated by us**; no real crowd or real witness has been tested.
+`npm test` (24 tests) and `npm run eval`. Everything below was run on 2 Dec 2026. Testimonies, phones and interviews are **simulated by us**; no real crowd or real witness has been tested.
 
 | Check | Rule reader, no AI | With AI |
 |---|---|---|
@@ -99,6 +99,7 @@ The gain over the counting rule is small (0.3% to 2.6%); over random it is 21% t
 - "I am a man" made the reader count a person in the scene.
 - With AI on, our first bias run read 5 of 29 speakers differently and gave only 4 of 6 phrasings in full. Gemini sometimes returned right answers in the wrong shape and code dropped them all, which lands unfairly on whoever it hits. Now shapes are repaired and then checked, the rule floor is the same for everyone, and self-introductions are hidden.
 - A later AI run drew the same act two ways. A model answering "woman" as the thing could be kept apart from "person"; the gate now folds them.
+- Our first repair was a word inside a frame. The viewer read the frame itself as a "box", so a repair is now only the word.
 - Our cake drawing had a candle nobody mentioned, and our shot planner invented a red blanket.
 
 ## Limits
@@ -110,7 +111,7 @@ The gain over the counting rule is small (0.3% to 2.6%); over random it is 21% t
 - Hiding who a witness is covers common forms, not every way of saying it.
 - The blur and shake thresholds are our guesses.
 - The film's movement direction is a drawing choice, and the label says so.
-- English only. The drawing vocabulary is about 35 things; anything else is a word tag.
+- English only. The drawing vocabulary is about 35 things; anything else is a written word.
 
 ## Run it
 

@@ -39,7 +39,7 @@ const P = {
   candle(r) { r.rect(-8, -50, 16, 50, 1); r.path('M0 -68 Q8 -58 0 -52 Q-8 -58 0 -68', 0); },
   fountain(r) { r.path('M-50 -18 L50 -18 L40 0 L-40 0 Z', 1); r.l(0, -18, 0, -64); r.path('M0 -64 Q-26 -72 -32 -24 M0 -64 Q26 -72 32 -24', 0); },
   mic(r) { r.l(0, 0, 0, -92); r.c(0, -102, 22); r.l(-14, 0, 14, 0); },
-  other(r) { r.path('M-40 -4 Q-46 -60 -34 -66 Q0 -74 36 -64 Q46 -40 40 -4 Q0 4 -40 -4 Z', 1); },
+  other(r) { r.l(-30, -16, 30, -17); }, // no shape: only the witness's own word, underlined
 };
 export const drawable = s => s in P && s !== 'other';
 // mode: {stroke, fill|null, dash}
@@ -52,7 +52,7 @@ export function drawThing(ctx, subject, x, y, scale, mode, seed = 1, word = '') 
     rect: (a, b, w, h, f) => rc.rectangle(a, b, w, h, o(f)), path: (d, f) => rc.path(d, o(f)),
   };
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); (P[subject] || P.other)(r);
-  if (!P[subject]) { ctx.fillStyle = mode.stroke; ctx.font = '16px Kalam, cursive'; ctx.textAlign = 'center'; ctx.fillText(String(word || subject).slice(0, 11), 0, -30); }
+  if (!P[subject] || subject === 'other') { ctx.fillStyle = mode.stroke; ctx.font = '26px Kalam, cursive'; ctx.textAlign = 'center'; ctx.fillText(String(word || subject).slice(0, 11), 0, -30); }
   ctx.restore();
 }
 export function modeFor(item) {

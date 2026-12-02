@@ -131,3 +131,7 @@ test('learner: kinds of detail that get answered are worth more, and nothing abo
   assert.ok(mean(L.ask.colour) > 0.8 && mean(L.ask.place) < 0.2); assert.ok(expected('colour', ['pencil'], L) > expected('place', ['pencil'], L));
   assert.deepEqual(Object.keys(L).sort(), ['agree', 'ask']); assert.deepEqual(Object.keys(L.ask), ['colour', 'place', 'does']);
 });
+test('blind viewer: reading the word on a repaired tag is not an invention', () => {
+  const scene = sceneOf(buildLedger([read('a', 'A pink cake.'), read('b', 'A cake.')])).map(s => ({ ...s, plain: true }));
+  assert.equal(compare([{ thing: 'cake' }], scene).ok, true); assert.equal(compare([{ thing: 'candle' }], scene).ok, false);
+});

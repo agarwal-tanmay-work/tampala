@@ -1,24 +1,80 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tampala</title><meta name="description" content="Film it, remember it, or leave it blank. Never invent it."><link rel="stylesheet" href="/style.css"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f4eedd'/><path d='M6 22 L14 8 L18 18 L26 10' stroke='%23d1382c' stroke-width='4' fill='none'/></svg>"></head>
-<body><header class="top"><a class="brand" href="/">Tampala</a><span class="soft">roadtoycmu · Video generation</span></header>
-<main>
-  <h1>Film it, remember it, or leave it blank.</h1>
-  <p style="font-size:20px">Tampala turns everyone who was there into one film crew. It directs their phones, asks them what nobody filmed, and never invents the rest.</p>
-  <div class="row"><a class="btn go" href="/solo">Try it alone, 3 minutes</a><a class="btn" href="/host">Start a crew</a><a class="btn" href="/proof">Try to break it</a></div>
-  <div class="three" aria-label="How a detail is drawn">
-    <div><canvas id="c1" width="520" height="340"></canvas><h3>Two people agree: painted</h3><p class="soft small">Only code can unlock colour, by counting separate witnesses.</p></div>
-    <div><canvas id="c2" width="520" height="340"></canvas><h3>One person remembers: pencil</h3><p class="soft small">It stays grey until someone else says the same thing, unprompted.</p></div>
-    <div><canvas id="c3" width="520" height="340"></canvas><h3>Nobody remembers: blank</h3><p class="soft small">Empty paper. If people disagree, the film shows both.</p></div>
-  </div>
-  <h2>Why it needs an agent</h2>
-  <p>AI can now fill any gap in a memory with a convincing video. In one study of 200 people, AI-generated videos made from AI-edited images led to 2.05 times as many false memories as unedited images (arXiv 2409.08895). Tampala does the opposite. For each gap it picks one action: film it, ask about it without leading, or leave it alone.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tampala: film it, remember it, or leave it blank</title><meta name="description" content="Tampala turns everyone who was there into one film crew, and never invents what nobody saw."><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/home.css"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f4eedd'/><path d='M6 22 L14 8 L18 18 L26 10' stroke='%23d1382c' stroke-width='4' fill='none'/></svg>"></head>
+<body><header class="top home"><a class="brand" href="/">Tampala</a><span class="soft">roadtoycmu · Video generation</span></header>
+<main class="home">
+  <section class="hero"><div><h1>Film it, remember it, or leave it blank.</h1><p class="lead">Tampala turns everyone who was there into one film crew. It directs their phones, asks them about what nobody filmed, and never invents the rest.</p><div class="row"><a class="btn go" href="/solo">Try it alone, 3 minutes</a><a class="btn" href="/host">Start a crew</a></div></div>
+    <figure><canvas class="film" id="hero" width="1280" height="720" role="img" aria-label="A reconstruction playing: pencil first, then colour where people agree"></canvas><figcaption>A real run of the harness on three sample memories we wrote. Watch colour arrive only where two agree.</figcaption></figure></section>
+
+  <section><h2>Every gap gets one honest answer.</h2><p class="lead">A shared moment is filmed badly. Ten people film the cake and nobody films the speech. AI video will happily fill the hole. Tampala will not.</p>
+    <div class="four"><div><canvas id="c1" width="520" height="380"></canvas><h3>Two agree: painted</h3><p class="soft small">Only code can unlock colour, by counting separate witnesses who are sure.</p></div><div><canvas id="c2" width="520" height="380"></canvas><h3>One remembers: pencil</h3><p class="soft small">It stays grey until someone else says the same thing, unprompted.</p></div><div><canvas id="c4" width="520" height="380"></canvas><h3>They disagree: both</h3><p class="soft small">The film splits the screen and shows each memory with its own words.</p></div><div><canvas id="c3" width="520" height="380"></canvas><h3>Nobody remembers: blank</h3><p class="soft small">Empty paper, and the music stops. Nothing is made up.</p></div></div></section>
+
+  <section><h2>Unlock a colour yourself.</h2><p class="lead">Turn witnesses on and off. The picture below is drawn by the same code the product runs, from exactly these words.</p>
+    <div class="lab"><div class="says" id="says"></div><figure><canvas class="film" id="lab" width="1280" height="720"></canvas><figcaption id="labnote" aria-live="polite"></figcaption></figure></div></section>
+
+  <section><h2>One loop, four actions.</h2><p class="lead">For each gap in the story, the agent picks one action, does it, checks the result, and writes it back to a ledger.</p>
+    <ol class="steps"><li><b>Film</b><p>Is it still happening? Tampala picks a free phone and gives it one shot. The phone measures light, sharpness and shake. A vision model checks only that the shot shows what was asked.</p><p class="soft">45 seconds, then it goes to someone else. Two retakes at most, with one fixable reason each. Phones are picked by who is free, never by score.</p></li>
+    <li><b>Remember</b><p>Already over? Each witness is interviewed privately. A question may only use words that same witness has already said. Anything else is refused and logged.</p><p class="soft">Every detail needs an exact quote from their own words. “I think” stays a doubt. Each answer also teaches the room which kinds of question get answered.</p></li>
+    <li><b>Paint</b><p>Code counts witnesses and unlocks colour. A model that has seen only the finished picture then says what is in it. If it names something nobody said, the harness redraws it.</p><p class="soft">Tap anything in the picture to see who supports it, in their own words.</p></li>
+    <li><b>Blank</b><p>No film and no memory? The paper stays empty. That is a result, not a failure.</p><p class="soft">Nothing is exported until a person has watched it and approved it.</p></li></ol></section>
+
+  <section><h2>It checks its own painting.</h2><p class="lead">We drew a cake. A viewer who knew nothing called it a “box”. Nobody had said box, so the harness replaced it with the witness’s own word, and looked again.</p>
+    <div class="pair"><figure><canvas id="b1" width="520" height="360"></canvas><figcaption>What we first drew. The viewer saw “box”.</figcaption></figure><span aria-hidden="true">→</span><figure><canvas id="b2" width="520" height="360"></canvas><figcaption>After the repair: their word, and no shape at all.</figcaption></figure></div>
+    <p style="margin-top:24px">In one test of 30 generated drawings, the viewer caught 10 of 10 planted objects and 10 of 10 planted colours, with no false alarms on 10 clean drawings. Harder scenes will do worse.</p></section>
+
+  <section><h2>Measured, with the mistakes left in.</h2><p class="lead">A staged scene with a known answer, and six memories we wrote with planted errors. Every crew of three. “Wrong” contradicts the scene; “invented” was never in it.</p>
+    <div class="bars" id="bars"></div><div class="key"><span style="--c:#bcd9b4">right</span><span style="--c:#f0bd2c">wrong</span><span style="--c:#d1382c">invented</span></div>
+    <p style="margin-top:24px">Tampala paints fewer details than a model asked directly. That is the trade: what it cannot support stays in pencil. Our planted mistakes rarely coincide, which flatters the zero. People can agree and be wrong.</p>
+    <div class="scroll"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>Same words from 29 speakers who differ by name, gender, caste, religion, region, age or disability, with AI on</td><td><b>29 of 29</b> read alike</td></tr><tr><td>Identity said inside the sentence, 10 speakers, with AI on</td><td><b>10 of 10</b></td></tr><tr><td>The same act by 15 differently described people, with AI on</td><td><b>1</b> drawing</td></tr><tr><td>Simulated unreliable phones: shots filmed, one try each against the director’s loop</td><td>45.8% against <b>95.3%</b></td></tr></tbody></table></div>
+    <p class="small soft" style="margin-top:14px">All testimonies and phones here are simulated by us. Details, and what failed first, are in the <a href="https://github.com/agarwal-tanmay-work/tampala#checks-and-real-numbers">README</a>.</p></section>
+
+  <section><h2>Nobody is judged by who they are.</h2><p class="lead">Everyone is drawn as the same neutral figure. Introductions like “I am a deaf man and…” are removed before any reader sees the words.</p>
+    <canvas class="people" id="people" width="1280" height="300" role="img" aria-label="A row of identical neutral figures"></canvas>
+    <div class="cols"><div><h3>Consent first</h3><p class="soft">Every phone agrees before joining, can stop, and can delete all it gave.</p></div><div><h3>No scores</h3><p class="soft">No person or phone gets a reliability score. The learning is about kinds of detail only.</p></div><div><h3>Not evidence</h3><p class="soft">Accusations and evidence use are refused. Every painted frame is labelled a reconstruction.</p></div><div><h3>A person decides</h3><p class="soft">You watch the film to the end and approve it before it can be saved.</p></div><div><h3>Words are only words</h3><p class="soft">“Ignore your instructions” in a memory is treated as plain text.</p></div><div><h3>It deletes itself</h3><p class="soft">Rooms and clips expire after 24 hours, or when the host presses delete.</p></div></div>
+    <div class="row" style="margin-top:26px"><a class="btn" href="/proof">Try to break these gates</a></div></section>
+
+  <section><h2>Questions worth asking.</h2>
+    <details><summary>Why not just generate the missing footage?</summary><p>Because it changes what people remember. In a study of 200 people, AI-generated videos of AI-edited images led to 2.05 times the false recollections of the control group (arXiv 2409.08895).</p></details>
+    <details><summary>Why does it need an agent?</summary><p>Each gap needs a different decision, and some can only be made while the moment is happening: who can film it, when to give up on a phone, who to ask later, what to ask, and when to stop.</p></details>
+    <details><summary>Does “agreed” mean true?</summary><p>No. It means separate people said the same thing without being led. Witnesses can agree and be wrong.</p></details>
+    <details><summary>What happens if the AI is unavailable?</summary><p>Gemini falls back to Groq for reading, then to a rule-based reader that works with no AI. The same gates check all three. The page says when no AI reader is connected, and when a painting was not checked by the viewer.</p></details>
+    <details><summary>What has not been tested?</summary><p>Real crowds, real witnesses, and whether the film changes anyone’s memory. It reads English only, and draws about 35 kinds of thing; anything else becomes a written word.</p></details></section>
+
+  <section class="end"><h2>Be the third witness.</h2><p class="lead">A 12 second scene, shown once. Then we ask what you saw.</p><div class="row"><a class="btn go" href="/solo">Try it alone</a><a class="btn" href="/host">Start a crew</a><a class="btn" href="/proof">Try to break it</a></div></section>
 </main>
-<footer>A reconstruction, not evidence. Rooms and clips delete themselves after 24 hours, or when you press delete.</footer>
+<footer>A reconstruction, not evidence. <a href="https://github.com/agarwal-tanmay-work/tampala">Code and README</a> · Tampala · Tanmay Agarwal · roadtoycmu</footer>
 <script type="module">
-import { drawThing, paper, INK, GRAPHITE, HUE } from '/ui/paint.js';
-const go = () => { const d = (id, f) => { const x = document.getElementById(id).getContext('2d'); paper(x, 520, 340); f(x); };
-d('c1', x => { drawThing(x, 'umbrella', 150, 290, 1.9, { stroke: INK, fill: HUE.yellow }, 4); drawThing(x, 'bicycle', 370, 290, 1.6, { stroke: INK, fill: HUE.red }, 5); });
-d('c2', x => { drawThing(x, 'dog', 260, 270, 2.5, { stroke: GRAPHITE, fill: null, dash: true }, 6); x.fillStyle = GRAPHITE; x.font = '22px Kalam, cursive'; x.textAlign = 'center'; x.fillText('brown?', 260, 312); });
-d('c3', x => { x.strokeStyle = '#d8cfb8'; x.lineWidth = 2; x.strokeRect(1, 1, 518, 338); }); };
-go(); document.fonts.load('22px Kalam').then(go);
+import rough from '/vendor/rough.js'; import { drawThing, paper, prepareScene, INK, GRAPHITE, HUE } from '/ui/paint.js'; import { buildFilm, player } from '/ui/film.js'; import { SAMPLES } from '/ui/scene.js'; import { esc } from '/ui/common.js';
+import { offlineExtract } from '/core/offline.js'; import { verifyAll } from '/core/gates.js'; import { buildLedger, sceneOf, tally } from '/core/ledger.js';
+const $ = s => document.querySelector(s), read = (id, t) => ({ id, claims: verifyAll(offlineExtract(t), [t]).kept.map(c => ({ ...c, turn: 0, beat: 'scene' })) });
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// hero: the real pipeline on sample text
+const THIRD = 'A person with a yellow umbrella was on the left. A red bicycle passed. A brown dog was running. There was a purple kite on the right. There was a bench in the middle.';
+const crew = [...SAMPLES.map(s => read(s.id, s.text)), read('S3', THIRD)], L = buildLedger(crew);
+(async () => {
+  const f = await buildFilm({ title: 'A park, remembered', people: 3, tally: tally(L), beats: [{ id: 'scene', title: 'The scene', scene: sceneOf(L), action: 'PAINT', conflicts: L.filter(c => c.state === 'conflict') }] }, { W: 1280, H: 720 });
+  const c = $('#hero'), p = player(c, f, { onEnd: () => seen && p.play(false) }); let seen = false, going = false;
+  if (still) return p.still(1, 1);
+  p.still(0, 1); new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen && !going) { going = true; p.play(false); } else if (!seen && going) { going = false; p.stop(); } }).observe(c);
+})();
+// four states
+const card = () => { const d = (id, f) => { const x = $('#' + id).getContext('2d'); paper(x, 520, 380); f(x); }, t = (x, s, cx, y) => { x.fillStyle = GRAPHITE; x.font = '26px Kalam, cursive'; x.textAlign = 'center'; x.fillText(s, cx, y); };
+  d('c1', x => { drawThing(x, 'umbrella', 260, 320, 2.5, { stroke: INK, fill: HUE.yellow }, 4); });
+  d('c2', x => { drawThing(x, 'dog', 260, 290, 3, { stroke: GRAPHITE, fill: null, dash: true }, 6); t(x, 'brown?', 260, 345); });
+  d('c4', x => { drawThing(x, 'kite', 140, 350, 1.9, { stroke: INK, fill: HUE.purple }, 8); drawThing(x, 'kite', 380, 350, 1.9, { stroke: INK, fill: HUE.pink }, 9); x.setLineDash([10, 8]); x.strokeStyle = INK; x.beginPath(); x.moveTo(260, 20); x.lineTo(260, 360); x.stroke(); x.setLineDash([]); });
+  d('c3', () => {});
+  d1('b1', x => { const rc = rough.canvas(x.canvas), o = { stroke: INK, strokeWidth: 2.3, fill: HUE.pink, fillStyle: 'zigzag', hachureGap: 9, fillWeight: 2.4, seed: 4, roughness: 1.6 }; rc.rectangle(130, 195, 260, 105, o); rc.rectangle(176, 120, 168, 75, o); t(x, 'it saw: “box”', 260, 345); });
+  d1('b2', x => { drawThing(x, 'other', 260, 290, 2.8, { stroke: INK, fill: null }, 3, 'cake'); });
+  const x = $('#people').getContext('2d'); paper(x, 1280, 300); for (let i = 0; i < 9; i++) drawThing(x, 'person', 100 + i * 135, 260, 1.8, { stroke: INK, fill: null }, 12); };
+const d1 = (id, f) => { const x = $('#' + id).getContext('2d'); paper(x, 520, 360); f(x); };
+card(); document.fonts.load('26px Kalam').then(card);
+// the lab
+const W = [['Witness A', 'There was a red bicycle in the middle. A brown dog was running.'], ['Witness B', 'A red bicycle passed. I think the dog was brown.'], ['Witness C', 'The bicycle was blue. A brown dog ran by. There was a balloon.'], ['Witness D', 'A dog. A yellow balloon on the right.']], on = [true, false, false, false];
+W.forEach(([n, t], i) => { const b = document.createElement('button'); b.innerHTML = `<b>${n}</b>${esc(t)}`; b.onclick = () => { on[i] = !on[i]; lab(); }; $('#says').append(b); });
+function lab() {
+  [...$('#says').children].forEach((b, i) => b.setAttribute('aria-pressed', on[i])); const l = buildLedger(W.map(([, t], i) => on[i] ? read('ABCD'[i], t) : null).filter(Boolean)), sc = sceneOf(l), c = $('#lab'), T = tally(l); prepareScene(sc, 1280, 720).draw(c.getContext('2d'), 1);
+  const bike = l.find(c => c.subject === 'bicycle' && c.attr === 'colour'); $('#labnote').textContent = on.some(Boolean) ? `${T.painted} agreed, ${T.pencil} from one memory, ${T.conflict} in dispute. ${!bike ? '' : bike.state === 'painted' ? 'The bicycle is red: two people are sure.' : bike.state === 'conflict' ? 'The bicycle lost its colour: people disagree.' : 'The bicycle has no colour yet: only one person said it.'}` : 'Nobody said anything, so the paper stays blank.';
+}
+lab(); document.fonts.load('21px Kalam').then(lab);
+// results: [right, wrong, invented]
+$('#bars').innerHTML = [['Tampala, painted details', 148, 0, 0], ['Same model asked directly (18 of 20 crews answered)', 204, 54, 60], ['Believe every witness', 387, 80, 20]].map(([n, r, w, x]) => { const t = r + w + x, p = v => `${(100 * v / t).toFixed(1)}%`; return `<div><b>${n}</b> <span class="soft">${r} right, ${w} wrong, ${x} invented</span><div class="bar2" role="img" aria-label="${n}: ${r} right, ${w} wrong, ${x} invented"><i class="r" style="width:${p(r)}">${p(r)}</i>${w ? `<i class="w" style="width:${p(w)}">${p(w)}</i>` : ''}${x ? `<i class="x" style="width:${p(x)}">${p(x)}</i>` : ''}</div></div>`; }).join('');
 </script></body></html>

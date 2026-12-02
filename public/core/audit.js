@@ -12,6 +12,7 @@ export function compare(seen, scene, W = 100, H = 100) {
     const subj = words(name).map(w => ALIAS[w] || subjectOf(w)).find(Boolean), big = Math.max(Number(s.x), Number(s.y)) > 100 ? 10 : 1, x = Number(s.x) / big, y = Number(s.y) / big, at = Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
     if (!subj) { out.unknown.push(name); continue; }
     const it = here.get(subj) || (NEAR[subj] || []).map(k => here.get(k)).find(Boolean);
+    if (!it && scene.some(p => p.plain && p.subject === subj)) continue; // it read the word on the tag
     if (!it) { out.invented.push({ thing: name, at }); continue; }
     out.matched.push(it.subject);
     const c = words(String(s.colour || '')).map(colourOf).find(Boolean);
@@ -20,7 +21,7 @@ export function compare(seen, scene, W = 100, H = 100) {
   out.matched = [...new Set(out.matched)]; out.missing = [...here.keys()].filter(k => !out.matched.includes(k)); out.ok = !out.invented.length && !out.colour.length;
   return out;
 }
-// Repair: whatever was misread becomes a plain tag carrying the witness's own word, so it can suggest nothing else.
+// Repair: whatever was misread becomes just the witness's own word, underlined, so no shape can suggest anything else.
 export function repair(scene, report, places) { // places: [{subject, x, y}] in percent
   const fix = new Set(report.colour.map(c => c.thing));
   for (const inv of report.invented) {
@@ -41,7 +42,7 @@ export async function auditLoop(scene, { look, places, rounds = 2, log = () => {
     for (const i of rep.invented) log(`  it saw “${i.thing}”, which nobody said`); for (const c of rep.colour) log(`  it saw ${c.saw} on ${c.thing}, which nobody agreed`);
     if (r === rounds) break;
     const fix = repair(cur, rep, places(cur)); if (!fix.fixed.length) break;
-    cur = fix.scene; log(`  REPAIR: redrew ${fix.fixed.join(', ')} as a plain word tag`);
+    cur = fix.scene; log(`  REPAIR: replaced the drawing of ${fix.fixed.join(', ')} with the witness's word`);
   }
   return { scene: cur, checked: true, clean: false, history };
 }
