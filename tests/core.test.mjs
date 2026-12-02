@@ -135,3 +135,9 @@ test('blind viewer: reading the word on a repaired tag is not an invention', () 
   const scene = sceneOf(buildLedger([read('a', 'A pink cake.'), read('b', 'A cake.')])).map(s => ({ ...s, plain: true }));
   assert.equal(compare([{ thing: 'cake' }], scene).ok, true); assert.equal(compare([{ thing: 'candle' }], scene).ok, false);
 });
+test('quote check: a colour must belong to that thing, not just be in the sentence', () => {
+  const T = ['A person with a yellow umbrella walked in. The dog near the red car was brown. It was blue.'], v = (subject, value, quote) => verifyClaim({ subject, attr: 'colour', value, quote }, T).ok;
+  assert.equal(v('person', 'yellow', 'A person with a yellow umbrella walked in'), false); assert.equal(v('umbrella', 'yellow', 'A person with a yellow umbrella walked in'), true);
+  assert.equal(v('dog', 'red', 'The dog near the red car was brown'), false); assert.equal(v('car', 'red', 'The dog near the red car was brown'), true);
+  assert.equal(v('umbrella', 'blue', 'It was blue'), true, 'a follow-up answer with "it" still works');
+});

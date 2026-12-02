@@ -21,6 +21,14 @@ export function quoteIn(quote, texts) {
   for (const t of texts) for (const s of sentences(t)) if ((' ' + norm(s) + ' ').includes(' ' + q + ' ')) return s;
   return null;
 }
+// Which thing a colour word belongs to: the next thing named within three words ("a yellow umbrella"), else the last one named ("the umbrella was yellow").
+function owner(ws, i, self) {
+  const name = w => subjectOf(w) || (singular(w) === self ? self : null);
+  for (let j = i + 1; j < ws.length && j - i <= 3; j++) if (name(ws[j])) return name(ws[j]);
+  for (let j = i - 1; j >= 0; j--) if (name(ws[j])) return name(ws[j]);
+  for (let j = i + 4; j < ws.length; j++) if (name(ws[j])) return name(ws[j]);
+  return self; // "it was yellow"
+}
 // Full check of one proposed claim against the witness's own words. Returns a cleaned claim or a refusal.
 const PW = [...SUBJECT].filter(x => x[1] === 'person').map(x => x[0]).join('|');
 const SELF = new RegExp(`\\b(?:(?:i am|i'm) an? (?:[a-z0-9-]+ ){0,3}?(?:${PW})\\b|as an? (?:[a-z0-9-]+ ){0,3}?(?:${PW})(?=,))`, 'gi');
@@ -54,6 +62,7 @@ export function verifyClaim(c, texts) {
     const vs = value.split('+');
     if (!vs.every(v => COLOURS.includes(v) && qw.some(w => colourOf(w) === v))) return no('colour is not in the quote');
     if (neg) return no('negated in the quote');
+    if (!vs.every(v => qw.some((w, i) => colourOf(w) === v && owner(qw, i, subj) === subj))) return no('the colour belongs to something else in the quote');
     value = vs.sort().join('+');
   } else if (attr === 'place') {
     if (placeOf(src) !== value && placeOf(quote) !== value) return no('place is not in the quote');
