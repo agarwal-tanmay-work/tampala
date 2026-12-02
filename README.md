@@ -1,6 +1,6 @@
 # Tampala
 
-**Live link:** https://tampala.vercel.app (crew rooms need the shared store, which is not connected yet; `/solo` works now)
+**Live link:** https://tampala.vercel.app (start with `/solo`, 3 minutes, works alone)
 **Or run it:** `git clone https://github.com/agarwal-tanmay-work/tampala && cd tampala && node server.mjs`, then open http://localhost:3000 (Node 20.12 or newer, nothing to install).
 **Demo video:** not recorded yet.
 
@@ -19,7 +19,7 @@ It needs an agent because each gap needs a different decision, made while the mo
 ## What to try
 
 1. **Alone (3 minutes):** open `/solo`. Watch a 12 second scene once, say what you remember, film one directed shot or skip it, watch the film, tap the painting to see who supports each detail, and compare with the scene. The two earlier witnesses are **sample text we wrote**, not real people, and are labelled that way on screen.
-2. **With a crew:** open `/host`, name the moment and its shots, and let phones scan the code. Phones need HTTPS for the camera, so this needs the deployed link (or localhost on one machine).
+2. **With a crew:** open `/host`, name the moment and its shots, and let phones scan the code. Phones need HTTPS for the camera, which the live link has.
 
 ## How the harness works
 
@@ -87,7 +87,7 @@ Tampala paints far fewer details. That is the trade: the rest stays in pencil. T
 - Not tested on real phones or with real witnesses yet. Browser tests used a stand-in camera.
 - The clip thresholds for blur and shake are our guesses.
 - The vision check, model reading and model phrasing have not been run against a live model.
-- Redis storage is written but has not been run. In-memory rooms work on a single server only.
+- Crew rooms were checked on the live link by script with two simulated phones, not with a real crowd.
 
 ## Run it
 
@@ -97,7 +97,7 @@ npm test
 npm run eval
 ```
 
-Optional settings are in `.env.example`: Gemini and Groq keys (Gemini first, Groq when it is rate limited; Groq is not used for frames) or any OpenAI-compatible endpoint, a daily call cap, and Redis over REST. On a serverless host the model stays off unless the shared store is there to enforce the cap. No model has been connected yet. No secrets are in this repo.
+Optional settings are in `.env.example`: Gemini and Groq keys (Gemini first, Groq when it is rate limited; Groq is not used for frames) or any OpenAI-compatible endpoint, a daily call cap, and Redis over REST. On a serverless host the model stays off unless the shared store is there to enforce the cap.. No secrets are in this repo.
 
 ## Built with
 
