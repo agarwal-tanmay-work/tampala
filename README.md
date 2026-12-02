@@ -2,7 +2,7 @@
 
 **Live link:** https://tampala.vercel.app (start with [`/solo`](https://tampala.vercel.app/solo): 3 minutes, works alone)
 **Try to break it:** https://tampala.vercel.app/proof (the real gates, in your browser)
-**Demo video:** not recorded yet.
+**Demo video:** https://tampala.vercel.app/demo.mp4 (1:58)
 
 > Film it, remember it, or leave it blank. Never invent it.
 

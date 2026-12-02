@@ -17,9 +17,13 @@ function camera(S, W, H, t) {
   const stops = [wide, ...S.solid.map(l => ({ x: l.x, y: l.y, z: 1.9, it: l.it })), wide], p = Math.min(1, (t - 0.4) / 0.6) * (n + 1), i = Math.min(n, Math.floor(p)), e = ease(Math.min(1, (p - i) / 0.55)), a = stops[i], b = stops[i + 1];
   const z = mid(a.z, b.z, e), hx = W / 2 / z, hy = H / 2 / z; return { x: Math.min(W - hx, Math.max(hx, mid(a.x, b.x, e))), y: Math.min(H - hy, Math.max(hy, mid(a.y, b.y, e))), z, at: e > 0.4 ? b.it : a.it };
 }
+// An agreed caption states exactly what was agreed. A quote is shown only for a single memory, because one person's words can hold more than two people share.
 export function captionsFor(scene) {
-  const out = [];
-  for (const it of scene) for (const f of [it.colour, it.present]) if (f.state === 'painted' || f.state === 'pencil') { const q = f.values[0].by[0].quote; out.push({ text: `“${q}” ${f.state === 'painted' ? `· ${plural(f.values[0].by.length, 'witness')}`.replace('witnesss', 'witnesses') + ' agreed' : '· one witness'}`, key: it.subject }); break; }
+  const out = [], agreed = f => `${f.values[0].by.length} witnesses agreed`;
+  for (const it of scene) {
+    if (it.present.state === 'painted') out.push({ text: it.colour.state === 'painted' ? `“${it.word}”, ${it.colour.value.replace('+', ' and ')}: ${agreed(it.colour)}` : `“${it.word}” was there: ${agreed(it.present)}`, key: it.subject });
+    else if (it.present.state === 'pencil') out.push({ text: `“${it.present.values[0].by[0].quote}” · one witness`, key: it.subject });
+  }
   return out;
 }
 export async function buildFilm(film, { W = 1280, H = 720, clips = {}, onlyLabel = '' } = {}) {
@@ -57,6 +61,7 @@ export async function buildFilm(film, { W = 1280, H = 720, clips = {}, onlyLabel
   });
   return { segs, W, H, dur: segs.reduce((n, s) => n + s.dur, 0) };
 }
+const DOING = { run: 'running', ride: 'riding', fly: 'flying', pass: 'passing', roll: 'rolling', walk: 'walking' };
 // Close-up that stays on one agreed action. Nobody claimed a direction, and the label says so.
 function follow(it, W, H, u) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const k = closeUp(it, W, H), act = actionOf(it), g = H * 0.7, air = act.action === 'fly';
@@ -65,7 +70,7 @@ function follow(it, W, H, u) {
     ctx.drawImage(paperLayer(W, H), 0, 0); ctx.strokeStyle = GRAPHITE; ctx.lineWidth = u * 0.35; const off = (t * W * 1.5) % (W / 4);
     for (let i = -1; i < 6; i++) { const x = i * W / 4 - off; ctx.beginPath(); ctx.moveTo(x, g + u * 2); ctx.lineTo(x + W / 7, g + u * 2.3); ctx.stroke(); }
     ctx.drawImage(c, 0, (air ? Math.sin(t * 9) * u * 3 : -Math.abs(Math.sin(t * 16)) * u * 1.6));
-    label(ctx, W, H, `AGREED BY ${act.values[0].by.length} · DIRECTION NOT CLAIMED`); caption(ctx, W, H, `“${act.values[0].by[0].quote}”`);
+    label(ctx, W, H, `AGREED BY ${act.values[0].by.length} · DIRECTION NOT CLAIMED`); caption(ctx, W, H, `“${it.word}”, ${DOING[act.action]}: ${act.values[0].by.length} witnesses agreed`);
   };
 }
 function split(ctx, W, H, u, c, t) {
