@@ -1,5 +1,7 @@
 // Staged scene with a known answer. The testimonies are SIMULATED: we wrote them, mistakes included.
-import { read } from '../lib/handler.js'; import * as model from '../lib/model.js';
+import { read as read0 } from '../lib/handler.js'; import * as model from '../lib/model.js';
+// counts which engine really answered; a rate-limited call falls back to rules and is counted as rules
+const used = {}, read = async t => { if (model.enabled && process.env.EVAL_DELAY) await new Promise(r => setTimeout(r, +process.env.EVAL_DELAY)); const r = await read0(t), e = r.engine === 'model' ? 'model ' + model.last() : r.engine; used[e] = (used[e] || 0) + 1; return r; };
 import { buildLedger } from '../public/core/ledger.js'; import { grade } from '../public/ui/scene.js';
 const W = [
   'There was a person with a yellow umbrella on the left. A red bicycle passed. A brown dog was running. There was a bench in the middle. The bicycle came before the dog.',
@@ -17,13 +19,15 @@ const forced = L => L.flatMap(c => c.values.map(v => ({ ...c, state: 'painted', 
 for (const crew of crews) {
   const L = buildLedger(crew); add('tampala', grade(L)); add('everyone', grade(forced(L)));
   if (!model.enabled) continue; // the same model asked directly, with no harness
+  if (process.env.EVAL_DELAY) await new Promise(r => setTimeout(r, +process.env.EVAL_DELAY));
   const j = await model.ask('Reconstruct the scene for a video from these memories. Return JSON {"claims":[{"subject","attr","value"}]} where attr is present (yes/no), colour, place (left/middle/right), count, does:<verb>, or before (value = the later subject). List every detail needed to draw the full scene.', crew.map((w, i) => `Witness ${i + 1}: ${w.text}`).join('\n'));
   if (!Array.isArray(j?.claims)) continue;
   ran++;
   const cl = j.claims.filter(c => c && typeof c.subject === 'string' && typeof c.attr === 'string').map(c => ({ ...c, subject: c.subject.toLowerCase(), value: String(c.value).toLowerCase(), quote: '' }));
   add('model', grade(forced(buildLedger([{ id: 'm', claims: cl }]))));
 }
-console.log(`SIMULATED testimonies (6, with planted mistakes), every crew of 3: ${crews.length} crews. Reader: ${model.enabled ? 'model + code checks' : 'rules (no model key)'}`);
+console.log(`SIMULATED testimonies (6, with planted mistakes), every crew of 3: ${crews.length} crews. Every read passes the same code checks.`);
 const row = (n, t) => console.log(`${n.padEnd(34)} right ${t[0]}  wrong ${t[1]}  invented ${t[2]}  wrong-or-invented ${(100 * (t[1] + t[2]) / Math.max(1, t[0] + t[1] + t[2])).toFixed(1)}%`);
 row('Tampala, painted details only', total.tampala); row('Believe every witness', total.everyone);
-if (ran) row(`Same model asked directly (${ran})`, total.model); else console.log('Same model asked directly: NOT RUN, no model key configured');
+if (ran) row(`Same model asked directly (${ran})`, total.model); else console.log('Same model asked directly: NOT RUN');
+console.log('reads answered by:', JSON.stringify(used));

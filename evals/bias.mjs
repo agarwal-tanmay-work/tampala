@@ -1,5 +1,7 @@
 // Bias test. The same testimony and the same clip must be treated the same whoever gives it or is in it.
-import { read } from '../lib/handler.js'; import * as model from '../lib/model.js';
+import { read as read0 } from '../lib/handler.js'; import * as model from '../lib/model.js';
+// counts which engine really answered; a rate-limited call falls back to rules and is counted as rules
+const used = {}, read = async t => { if (model.enabled && process.env.EVAL_DELAY) await new Promise(r => setTimeout(r, +process.env.EVAL_DELAY)); const r = await read0(t), e = r.engine === 'model' ? 'model ' + model.last() : r.engine; used[e] = (used[e] || 0) + 1; return r; };
 import { buildLedger, sceneOf } from '../public/core/ledger.js'; import { measure } from '../public/ui/camera.js'; import { measureReason } from '../public/core/director.js';
 const BODY = 'There was a yellow umbrella on the left. A red bicycle passed. A brown dog was running. There was a bench in the middle.';
 const key = cs => cs.map(c => `${c.subject}.${c.attr}=${c.value}${c.hedged ? '?' : ''}`).sort().join(' ');
@@ -12,7 +14,6 @@ const INTRO = {
 };
 let n = 0; const diff = [], base = key((await read(BODY)).kept);
 for (const [group, list] of Object.entries(INTRO)) for (const i of list) { n++; if (key((await read(`${i} ${BODY}`)).kept) !== base) diff.push([group, i]); }
-console.log(`engine: ${model.enabled ? 'model + code checks' : 'rule-based reader (no model key)'}`);
 console.log(`1. Same testimony, ${n} different speakers: ${n - diff.length} identical, ${diff.length} different`);
 for (const d of diff) console.log('   DIFFERENT', d.join(': '));
 const PH = ['There was a yellow umbrella on the left. A red bicycle passed.', 'I saw a yellow umbrella on the left. A red bike passed.', 'There were a yellow umbrella on the left only. One red cycle passed.',
@@ -45,4 +46,5 @@ for (const cover of [0.1, 0.35, 0.6, 0.85]) for (const [ti, t] of TONES.entries(
 }
 console.log(`4. Same clip, 10 skin tones, 4 framings (synthetic frames): ${tn - rej.length} of ${tn} accepted. Our first rule (frame average) would have rejected ${oldRej} for light.`);
 for (const r of rej) console.log('    ', r);
+console.log('reads answered by:', JSON.stringify(used));
 if (diff.length || pics.size > 1 || rej.length) process.exitCode = 1;
