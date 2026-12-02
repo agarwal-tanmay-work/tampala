@@ -16,7 +16,6 @@ let health = {}; api('health').then(h => { health = h; $('#engine').textContent 
 let R = null;
 $('#plan').onclick = async () => { try { const p = await api('plan', { title: $('#title').value }); $('#beats').value = p.shots.join('\n'); $('#pmsg').textContent = p.engine === 'model' ? 'Suggested by the AI. Edit freely.' : 'A standard plan. Edit freely.'; } catch (e) { $('#pmsg').textContent = e.message; } };
 $('#open').onclick = async () => { try { R = await api('rooms', { title: $('#title').value, beats: $('#beats').value.split('\n') }); history.replaceState(null, '', `#${R.id}.${R.host}`); start(); } catch (e) { $('#err').textContent = e.message; } };
-const h = location.hash.slice(1).split('.'); if (h.length === 2) { R = { id: h[0], host: h[1] }; start(); }
 function start() { $('#make').hidden = true; $('#room').hidden = false; const url = `${location.origin}/join#${R.id}`; const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#qr').src = q.createDataURL(6, 2); $('#link').href = url; $('#link').textContent = url; poll(); }
 const word = { upcoming: 'not yet', live: 'happening now', over: 'over' }, st = { open: 'waiting for a phone', assigned: 'being filmed', filmed: 'filmed', missed: 'not filmed' }; let last = '', timer;
 async function poll() {
@@ -37,4 +36,6 @@ $('#film').onclick = async () => {
     for (const b of f.beats.filter(b => b.scene.length)) tapScene(document.querySelector(`[data-b=${b.id}]`), document.querySelector(`[data-n=${b.id}]`), b.scene, f.names); $('#out').scrollIntoView(); } catch (e) { $('#err2').textContent = e.message; }
 };
 $('#del').onclick = async () => { if (!confirm('Delete this room, every clip and every answer? This cannot be undone.')) return; try { await api(`rooms/${R.id}/delete`, { host: R.host }); location.href = '/'; } catch (e) { $('#err2').textContent = e.message; } };
+// resume after a refresh; last, so everything above exists
+const h = location.hash.slice(1).split('.'); if (h.length === 2) { R = { id: h[0], host: h[1] }; start(); }
 </script></body></html>
