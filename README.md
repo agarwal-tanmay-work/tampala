@@ -1,7 +1,7 @@
 # Tampala
 
-**Live link:** https://tampala.vercel.app (start with `/solo`, 3 minutes, works alone)
-**Or run it:** `git clone https://github.com/agarwal-tanmay-work/tampala && cd tampala && node server.mjs`, then open http://localhost:3000 (Node 20.12 or newer, nothing to install).
+**Live link:** https://tampala.vercel.app (start with [`/solo`](https://tampala.vercel.app/solo): 3 minutes, works alone)
+**Try to break it:** https://tampala.vercel.app/proof (the real gates, in your browser)
 **Demo video:** not recorded yet.
 
 > Film it, remember it, or leave it blank. Never invent it.
@@ -12,96 +12,119 @@ Team: Tampala · Member: Tanmay Agarwal (solo) · Track: 03 Video generation · 
 
 ## The problem
 
-A shared moment is filmed badly: many people film the same thing, and nobody films the rest. AI video can now fill those gaps convincingly, and that has a cost. In a study of 200 people, AI-generated videos of AI-edited images led to **2.05x** the false recollections of the control group ([arXiv 2409.08895](https://arxiv.org/abs/2409.08895)).
+A shared moment is filmed badly: many people film the same thing and nobody films the rest. AI video can now fill those gaps convincingly, and that has a cost. In a study of 200 people, AI-generated videos of AI-edited images led to **2.05x** the false recollections of the control group ([arXiv 2409.08895](https://arxiv.org/abs/2409.08895)).
 
-It needs an agent because each gap needs a different decision, made while the moment is still happening: who can film it now, who should be asked later, what to ask, and when to stop and leave it blank.
+It needs an agent because every gap needs a different decision, some while the moment is still happening: who can film it now, who should be asked later, what to ask, and when to stop and leave it blank.
 
 ## What to try
 
-1. **Alone (3 minutes):** open `/solo`. Watch a 12 second scene once, say what you remember, film one directed shot or skip it, watch the film, tap the painting to see who supports each detail, and compare with the scene. The two earlier witnesses are **sample text we wrote**, not real people, and are labelled that way on screen.
-2. **With a crew:** open `/host`, name the moment and its shots, and let phones scan the code. Phones need HTTPS for the camera, which the live link has.
+1. **Alone:** [`/solo`](https://tampala.vercel.app/solo). Watch a 12 second scene once, say what you remember, film one directed shot or skip it, and watch the film. Tap the painting to see who supports each detail. The two earlier witnesses are **sample text we wrote**, not real people, and the screen says so.
+2. **Attack it:** [`/proof`](https://tampala.vercel.app/proof). Try to lead the witness, invent a detail, unlock a colour, or change the reading by saying who you are.
+3. **With a crew:** [`/host`](https://tampala.vercel.app/host). Name the moment and its shots; phones join by scanning a code.
 
 ## How the harness works
 
 ```
- coverage ledger ── one gap at a time ──► decide ──► FILM      direct a phone, check the take, retry or reassign
-   (memory)                                      ├─► REMEMBER  interview witnesses privately, verify every word
-      ▲                                          ├─► PAINT     code unlocks colour by counting witnesses
-      └───────────── check, then write back ◄────┴─► BLANK     leave it as paper
+                 ┌──────────────── coverage ledger (memory) ────────────────┐
+                 │  each detail, who said it, their exact words, any doubt  │
+                 └──▲──────────────────────────┬──────────────────────────▲─┘
+                    │ write back               │ one gap at a time        │ count witnesses
+   FILM ────────────┤                       decide                        │
+   pick a phone, check the take, retake        │        REMEMBER ─────────┤
+   or reassign at 45 s                         │        ask, gate the question, check every quote
+                                               │                          │
+                                             BLANK                      PAINT ── code unlocks colour
+                                                                          │
+                              redraw as a plain tag ◄── invented? ── BLIND VIEWER looks at the picture
 ```
 
 | Part | What it is | Where |
 |---|---|---|
-| **Memory** | The coverage ledger: each detail, who said it, their exact quote, whether they were unsure | `public/core/ledger.js` |
-| **Loop** | `decide` picks one action per gap; `tick` assigns, expires at 45 s and reassigns; each take and each claim is checked before it is kept | `public/core/director.js`, `lib/handler.js` |
-| **Tools** | Phone camera and measurement, vision check, interviewer, painter, film player and exporter, music | `public/ui/`, `lib/model.js` |
-| **Guardrails** | Leading-question gate, quote check, paint rule, use check, caps | `public/core/gates.js`, `public/core/safety.js` |
+| **Memory** | The coverage ledger, plus what the room has learned about which *kinds* of question get answered | `public/core/ledger.js`, `learn.js` |
+| **Loop** | Decide one action per gap, act, check the result, write back, repeat. Runs on takes, on claims and on the finished painting | `director.js`, `interview.js`, `audit.js`, `lib/handler.js` |
+| **Tools** | Phone camera and measurement, vision check, interviewer, painter, blind viewer, film player and exporter, synthesised music | `public/ui/`, `lib/model.js` |
+| **Guardrails** | Leading-question gate, quote check, paint rule, blind reading, use check, caps | `public/core/gates.js`, `safety.js` |
 
-**The model proposes, code decides.** The model may read testimony into claims, phrase a follow-up, look at four frames, and suggest shots. It cannot paint, cannot widen a question, and cannot add a claim without a quote.
+**The model proposes, code decides.** A model may read testimony, phrase a question, suggest shots, look at four frames of a take, and look at the finished picture. It cannot paint, cannot widen a question, and cannot add a claim without a quote.
 
-- **Leading-question gate.** A follow-up may contain only neutral question words and words *that same witness* already used. Code refuses the rest, then a second model check looks again. Refusals are logged and replaced by a safe template. Shot titles are never shown to a witness.
-- **Quote check.** Every claim carries a quote that code finds in that witness's own words. The colour, place, number or action must be in it. A clipped quote cannot hide a "not", and a doubt ("I think") is kept as a doubt.
+- **Leading-question gate.** A follow-up may contain only neutral question words and words *that same witness* already used. Code refuses the rest, then a second model check looks. Refusals are logged and replaced with a safe template. Shot titles never reach a witness.
+- **Quote check.** Every claim carries a quote that code finds in that witness's own words, and the colour, place, number or action must be in it. A clipped quote cannot hide a "not", and "I think" stays a doubt.
 - **Paint rule.** Two separate sure witnesses and nobody against: painted. One: pencil. Disagreement: split screen showing both. None: blank. Order of events works the same way.
-- **What to ask next.** The thing this witness mentioned that could settle the most unresolved details.
-- **Directing.** Phones are chosen by availability only: fewest shots given, then longest waiting. Two retakes at most, one fixable reason each. No person or phone is ever scored.
-- **People.** Everyone who is drawn is the same neutral figure. No gender, skin, caste, religion, region, age or disability is recorded or drawn.
-- **Human control.** Consent before joining, stop and delete on every phone, remove any detail, delete the room, and nothing is exported until a person has watched it and approved. Rooms and clips expire after 24 hours.
-- **Refusals.** Accusations, evidence use and claims about private people are refused. Text from people is data, never instructions.
-- **Spend.** Rate limits per address and a daily cap on model calls. Past the cap, the rule-based reader takes over and the page says so.
-
-With no model key, a **rule-based reader** stands in for the model under the same gates. It handles plain English and a fixed list of things; it will miss what a model would catch.
+- **Blind viewer.** A model that has seen only the finished picture says what is in it. Code compares that with the ledger. Anything nobody said, or a colour nobody agreed, is redrawn as a plain tag with the witness's own word, and looked at again. In testing it saw our cake as a "box", and the harness redrew it. Two rounds at most; if it still disagrees, or was not available, the page says so.
+- **Learned questions.** Beta posteriors per *kind* of detail (colour, place, action) are updated from each answer in the room, and the next question is the one with the highest expected value. Nothing is learned about any person.
+- **Blind reading.** Self-introductions ("I am Dalit", "I am a deaf man and…") are removed before a reader sees the words. One rule reader fills what the model misses, the same for everyone.
+- **Directing.** Phones are chosen by availability only: fewest shots given, then longest waiting. Two retakes at most, one fixable reason each. No person or phone is scored.
+- **People** are all the same neutral figure. No gender, skin, caste, religion, region, age or disability is recorded or drawn.
+- **Human control.** Consent before joining, stop and delete on every phone, remove any detail, delete the room. Nothing is exported until a person has watched it and approved. Rooms and clips expire after 24 hours.
+- **Refusals.** Accusations, evidence use and claims about private people. Text from people is data, never instructions.
+- **Spend.** Per-visitor limits and a daily cap on model calls. Gemini, then Groq for text (not pictures), then the rule reader. The page says whether an AI reader is connected, and the log says which kind read each answer.
 
 ## Checks and real numbers
 
-`npm test` (18 tests) and `npm run eval`. Run on 2 Dec 2026 with the **rule-based reader; no model key was configured**, so nothing below measures an AI model.
+`npm test` (23 tests) and `npm run eval`. Everything below was run on 2 Dec 2026. Testimonies, phones and interviews are **simulated by us**; no real crowd or real witness has been tested.
 
-**Bias (`evals/bias.mjs`)**
+| Check | Rule reader, no AI | With AI |
+|---|---|---|
+| Bias: same testimony, 29 speakers differing by name, gender, caste, religion, region, age, disability | 29 of 29 alike | 29 of 29 alike |
+| Bias: identity inside the sentence, 10 speakers | 10 of 10 | 10 of 10 |
+| Bias: the same memory in 6 ways of speaking English | 6 of 6 read in full | 6 of 6 read in full |
+| Bias: the same act by 15 differently described people | 1 drawing | 1 drawing |
+| Bias: the same clip, 10 skin tones, 4 framings (synthetic frames, no model involved) | 40 of 40 accepted | not applicable |
+| Staged scene, 20 crews: **Tampala, painted details** | 149 right, 0 wrong, 0 invented | **148 right, 0 wrong, 0 invented** |
+| Staged scene: believe every witness | 387, 60, 20 | 387, 80, 20 |
+| Staged scene: the same model asked directly, no harness | not applicable | 204, 54, 60 (18 of 20 crews answered) |
 
-| Test | Result |
-|---|---|
-| Same testimony, 29 speakers differing by name, gender, caste, religion, region, age, disability | 29 of 29 read identically |
-| Same memory in 6 ways of speaking English | 6 of 6 fully read |
-| Same act by 15 differently described people | 1 drawing |
-| Same clip, 10 skin tones, 4 framings (synthetic frames) | 40 of 40 accepted |
+With AI means Gemini 3.5 Flash-Lite with Groq gpt-oss-120b as fallback. Of the 66 reads in the bias run, 61 were Gemini and 5 Groq; in the scene run all 6 were Gemini. The same words read five more times gave no differences.
 
-This test first **failed**: "I am a man" made the reader count a person in the scene. The gate now refuses a witness's description of themselves, with a regression test. Light is judged by the brightest and darkest 5% of a frame rather than its average.
+**Blind viewer** (`evals/viewer.browser.js`, 30 generated paintings, one run): caught 10 of 10 planted things and 10 of 10 planted colours, 0 false alarms on 10 clean paintings, 40 of 40 drawn items recognised. These are simple drawings; a harder scene will do worse.
 
-**Staged scene with a known answer (`evals/scene.mjs`)**: six *simulated* testimonies we wrote with planted mistakes, all 20 crews of three.
+**Director** (`evals/director.mjs`, 500 simulated events; phones ignore 30% of shots, leave 5% of the time, spoil 30% of takes): one try per shot 45.8% filmed, Tampala's reassign-and-retake loop 95.3%.
 
-| | Right | Wrong | Invented |
-|---|---|---|---|
-| Tampala, painted details | 149 | 0 | 0 |
-| Believe every witness | 387 | 60 | 20 |
-| Same model asked directly | not run | | |
+### Machine learning
 
-Tampala paints far fewer details. That is the trade: the rest stays in pencil. The zero holds because our planted mistakes rarely coincide. **Witnesses can agree and be wrong**, and then Tampala paints it.
+**Question choice** (`evals/questions.mjs`, 400 simulated scenes per world; right painted details per scene, beyond "it was there"):
 
-**Director (`evals/director.mjs`)**: 500 *simulated* events, phones that ignore 30% of shots, leave 5% of the time and spoil 30% of takes. One try per shot: 45.8% filmed. Tampala's reassign-and-retake loop: 95.3%. No real crowd was used.
+| World hidden from the interviewer | Random | First said | Counting rule | Learned |
+|---|---|---|---|---|
+| People recall colour, rarely place | 6.21 | 6.09 | 7.37 | **7.56** |
+| People recall place, rarely colour | 6.36 | 6.19 | 7.75 | **7.85** |
+| All kinds alike | 6.31 | 6.50 | 7.59 | **7.61** |
+
+The gain over the counting rule is small (0.3% to 2.6%); over random it is 21% to 23%.
+
+**A model we did not ship** (`ml/`). We trained a take checker on synthetic clips. It beat our hand-set rule on held-out synthetic clips (89.0% right reason against 60.3%; 81.0% against 69.8% on a kind of scene it never saw). Then we tried 24 real photos: it kept 18 of 24 good ones and recognised 3 of 24 dark ones, where the hand-set rule got 24 of 24 on both. So the product uses the hand-set rule. (The photos were Windows wallpapers, used locally and not in this repo.)
+
+### What the checks caught
+
+- "I am a man" made the reader count a person in the scene.
+- With AI on, our first bias run read 5 of 29 speakers differently and gave only 4 of 6 phrasings in full. Gemini sometimes returned right answers in the wrong shape and code dropped them all, which lands unfairly on whoever it hits. Now shapes are repaired and then checked, the rule floor is the same for everyone, and self-introductions are hidden.
+- A later AI run drew the same act two ways. A model answering "woman" as the thing could be kept apart from "person"; the gate now folds them.
+- Our cake drawing had a candle nobody mentioned, and our shot planner invented a red blanket.
 
 ## Limits
 
-- In the film, the direction something moves is a drawing choice. Nobody is asked for it, and the label says so.
-
-- "Agreed" means separate people said the same thing. It does not mean true.
+- "Agreed" means separate people said the same thing. It does not mean true. **Witnesses can agree and be wrong**, and then Tampala paints it. Our planted mistakes rarely coincide, which flatters the zero.
+- Tampala paints fewer details than a model asked directly. That is the trade.
 - We have not tested whether the film changes anyone's memory.
-- Not tested on real phones or with real witnesses yet. Browser tests used a stand-in camera.
-- The clip thresholds for blur and shake are our guesses.
-- The vision check, model reading and model phrasing have not been run against a live model.
-- Crew rooms were checked on the live link by script with two simulated phones, not with a real crowd.
+- Not tested on real phones or with real witnesses. Browser tests used a stand-in camera, and crew rooms were checked on the live link by script with two simulated phones.
+- Hiding who a witness is covers common forms, not every way of saying it.
+- The blur and shake thresholds are our guesses.
+- The film's movement direction is a drawing choice, and the label says so.
+- English only. The drawing vocabulary is about 35 things; anything else is a word tag.
 
 ## Run it
 
 ```
-node server.mjs          # http://localhost:3000
+node server.mjs          # http://localhost:3000, nothing to install, Node 20.12 or newer
 npm test
 npm run eval
 ```
 
-Optional settings are in `.env.example`: Gemini and Groq keys (Gemini first, Groq when it is rate limited; Groq is not used for frames) or any OpenAI-compatible endpoint, a daily call cap, and Redis over REST. On a serverless host the model stays off unless the shared store is there to enforce the cap.. No secrets are in this repo.
+Optional settings are in `.env.example`. With a model: `node --env-file=.env.local evals/bias.mjs`. No secrets are in this repo. On a serverless host the model stays off unless the shared store is there to enforce the daily cap.
 
 ## Built with
 
-Built on 2 Dec 2026 with Claude Code (Claude Opus 5.5). Libraries: [rough.js](https://roughjs.com) (MIT) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), both in `public/vendor`. Fonts: Bricolage Grotesque and Kalam from Google Fonts. Everything else is plain JavaScript with no build step.
+Built on 2 Dec 2026 with Claude Code (Claude Opus 5.5). Models used: Gemini 3.5 Flash-Lite and gpt-oss-120b on Groq. Hosting: Vercel, with Upstash Redis. Libraries: [rough.js](https://roughjs.com) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), both MIT, in `public/vendor`. Fonts: Bricolage Grotesque and Kalam from Google Fonts. Everything else is plain JavaScript with no build step.
 
 Close work, which we credit and do not claim to be ahead of:
 
