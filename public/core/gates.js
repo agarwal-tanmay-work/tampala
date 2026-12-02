@@ -22,7 +22,8 @@ export function quoteIn(quote, texts) {
   return null;
 }
 // Full check of one proposed claim against the witness's own words. Returns a cleaned claim or a refusal.
-const SELF = new RegExp("(?:i am|i'm|as) an? (?:[a-z-]+ ){0,3}?(?:" + [...SUBJECT].filter(x => x[1] === 'person').map(x => x[0]).join('|') + ')', 'gi');
+const PW = [...SUBJECT].filter(x => x[1] === 'person').map(x => x[0]).join('|');
+const SELF = new RegExp(`\\b(?:(?:i am|i'm) an? (?:[a-z-]+ ){0,3}?(?:${PW})\\b|as an? (?:[a-z-]+ ){0,3}?(?:${PW})(?=,))`, 'gi');
 export function verifyClaim(c, texts) {
   const no = reason => ({ ok: false, reason, claim: c });
   const { subject, attr, quote } = c || {}; let { value } = c || {};
