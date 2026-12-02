@@ -4,15 +4,15 @@ export async function openCamera(video) {
   video.srcObject = s; video.muted = true; video.playsInline = true; await video.play(); return s;
 }
 export const closeCamera = s => s?.getTracks().forEach(t => t.stop());
-export function measure(frames) { // frames: ImageData[] same size. Returns brightness 0-255, sharpness (laplacian spread), motion (mean frame change)
+export function measure(frames) { // frames: ImageData[] same size. Returns brightness 0-255 (mean, brightest 5%, darkest 5%), sharpness (laplacian spread), motion (mean frame change)
   const gray = frames.map(f => { const g = new Float32Array(f.width * f.height); for (let i = 0; i < g.length; i++) g[i] = 0.299 * f.data[i * 4] + 0.587 * f.data[i * 4 + 1] + 0.114 * f.data[i * 4 + 2]; return g; });
-  const w = frames[0].width, h = frames[0].height, n = w * h; let bright = 0, sharp = 0, motion = 0;
+  const w = frames[0].width, h = frames[0].height, n = w * h; let bright = 0, sharp = 0, motion = 0, hi = 0, lo = 0;
   gray.forEach((g, k) => {
-    let s = 0, m = 0, v = 0, c = 0; for (let i = 0; i < n; i++) s += g[i]; bright += s / n;
+    let s = 0, m = 0, v = 0, c = 0; for (let i = 0; i < n; i++) s += g[i]; bright += s / n; const sorted = Float32Array.from(g).sort(); hi += sorted[Math.floor(n * 0.95)]; lo += sorted[Math.floor(n * 0.05)];
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, L = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w]; m += L; v += L * L; c++; } sharp += v / c - (m / c) ** 2;
     if (k) { let d = 0; for (let i = 0; i < n; i++) d += Math.abs(g[i] - gray[k - 1][i]); motion += d / n; }
   });
-  const k = gray.length; return { brightness: bright / k, sharpness: sharp / k, motion: k > 1 ? motion / (k - 1) : 0 };
+  const k = gray.length; return { brightness: bright / k, hi: hi / k, lo: lo / k, sharpness: sharp / k, motion: k > 1 ? motion / (k - 1) : 0 };
 }
 export async function record(stream, video, ms = 5000, onTick) {
   const type = ['video/mp4', 'video/webm;codecs=vp8', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 900000 }), parts = []; rec.ondataavailable = e => e.data.size && parts.push(e.data);

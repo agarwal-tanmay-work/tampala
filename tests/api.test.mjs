@@ -11,8 +11,8 @@ test('a whole room: film one beat, remember the missed one, paint by agreement, 
   await P(R + 'beat', { host, shot: 's1', state: 'live' });
   const pa = await P(R + 'poll', { token: a.token }); assert.equal(pa.shot.id, 's1');
   const clip = 'data:video/webm;base64,' + Buffer.from('x').toString('base64');
-  assert.match((await P(R + 'clip', { token: a.token, shot: 's1', clip, metrics: { brightness: 5, sharpness: 50, motion: 1 } })).reason, /dark/);
-  assert.equal((await P(R + 'clip', { token: a.token, shot: 's1', clip, metrics: { brightness: 120, sharpness: 50, motion: 1 } })).ok, true);
+  assert.match((await P(R + 'clip', { token: a.token, shot: 's1', clip, metrics: { hi: 5, lo: 1, sharpness: 50, motion: 1 } })).reason, /dark/);
+  assert.equal((await P(R + 'clip', { token: a.token, shot: 's1', clip, metrics: { hi: 200, lo: 20, sharpness: 50, motion: 1 } })).ok, true);
   assert.equal((await P(R + 'film', { token: a.token })).s, 403, 'no film before finishing');
   assert.equal((await fetch(U + R + 'clip/s1?k=' + a.token)).status, 403);
   await P(R + 'beat', { host, shot: 's2', state: 'over' });

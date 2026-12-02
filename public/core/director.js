@@ -1,11 +1,12 @@
 // The director. Pure functions over room state, so it can be simulated and tested.
 export const EXPIRE_MS = 45000, MAX_RETAKES = 2, AWAY_MS = 12000, MAX_PHONES = 3;
-export const LIMITS = { dark: 45, bright: 225, blur: 18, shake: 38 };
-// One fixable reason, most useful first. Measures the clip, never the person.
+export const LIMITS = { dark: 60, bright: 215, blur: 18, shake: 38 };
+// One fixable reason, most useful first. Light is judged by the brightest and darkest 5% of the frame, not its average,
+// so a close-up is not rejected because of someone's skin tone or clothes.
 export function measureReason(m) {
-  if (!m || typeof m.brightness !== 'number') return 'We could not read that clip. Please film it again.';
-  if (m.brightness < LIMITS.dark) return 'Too dark. Turn toward the light.';
-  if (m.brightness > LIMITS.bright) return 'Too bright. Point away from the light.';
+  if (!m || ![m.hi, m.lo, m.sharpness, m.motion].every(Number.isFinite)) return 'We could not read that clip. Please film it again.';
+  if (m.hi < LIMITS.dark) return 'Too dark. Turn toward the light.';
+  if (m.lo > LIMITS.bright) return 'Too bright. Point away from the light.';
   if (m.motion > LIMITS.shake) return 'Too shaky. Hold the phone with both hands.';
   if (m.sharpness < LIMITS.blur) return 'Blurry. Tap to focus and hold still.';
   return null;

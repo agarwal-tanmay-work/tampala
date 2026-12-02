@@ -1,4 +1,4 @@
-import { words, stem, subjectOf, colourOf, actionOf, numberOf, placeOf, singular, sentences, negated, HEDGE, SUBJECTS, COLOURS, ACTIONS } from './lexicon.js';
+import { SUBJECT, words, stem, subjectOf, colourOf, actionOf, numberOf, placeOf, singular, sentences, negated, HEDGE, SUBJECTS, COLOURS, ACTIONS } from './lexicon.js';
 import { markersIn, checkUse } from './safety.js';
 
 // 1. LEADING-QUESTION GATE -------------------------------------------------
@@ -22,6 +22,7 @@ export function quoteIn(quote, texts) {
   return null;
 }
 // Full check of one proposed claim against the witness's own words. Returns a cleaned claim or a refusal.
+const SELF = new RegExp("(?:i am|i'm|as) an? (?:[a-z-]+ ){0,3}?(?:" + [...SUBJECT].filter(x => x[1] === 'person').map(x => x[0]).join('|') + ')', 'gi');
 export function verifyClaim(c, texts) {
   const no = reason => ({ ok: false, reason, claim: c });
   const { subject, attr, quote } = c || {}; let { value } = c || {};
@@ -41,6 +42,8 @@ export function verifyClaim(c, texts) {
   }
   const word = all.find(w => known ? subjectOf(w) === subj : singular(w) === subj || w === subj);
   if (!word) return no('subject was never said');
+  // "I am a man" or "as a woman, I saw…" describes the witness, not the scene
+  if (subj === 'person' && !words(src.replace(/’/g, "'").replace(SELF, '')).some(w => subjectOf(w) === 'person')) return no('the witness is describing themselves');
   const neg = negated(src);
   value = String(value ?? '').toLowerCase().trim();
   if (attr === 'present') {

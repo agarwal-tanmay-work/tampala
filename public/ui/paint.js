@@ -68,8 +68,8 @@ export function layout(scene, W, H) {
   for (const it of loose) bands[['middle', 'left', 'right'].sort((a, b) => bands[a].length - bands[b].length)[0]].push(it);
   const out = [], bw = W / 3;
   ['left', 'middle', 'right'].forEach((b, bi) => bands[b].forEach((it, i) => {
-    const n = bands[b].length, per = tall ? 1 : 3, cols = Math.min(n, per), k = Math.min(H / (tall ? 620 : 330), bw / (cols * 112), tall ? H / (Math.max(n, 2) * 250) : 9);
-    const col = i % per, row = Math.floor(i / per), x = bi * bw + bw * (col + 0.5) / cols, y = g - row * H * (tall ? 0.17 : 0.34) + (SKY.has(it.subject) && !tall ? -H * 0.2 : 0);
+    const n = bands[b].length, per = tall ? 1 : n > 2 ? 2 : 3, cols = Math.min(n, per), k = Math.min(H / (tall ? 620 : n > 2 ? 440 : 330), bw / (cols * 112), tall ? H / (Math.max(n, 2) * 250) : 9);
+    const col = i % per, row = Math.floor(i / per), x = bi * bw + bw * (col + 0.5) / cols, y = g - row * H * (tall ? 0.17 : 0.36) + (SKY.has(it.subject) && !tall ? -H * 0.2 : 0);
     out.push({ it, x, y: Math.max(y, 165 * k + H * 0.08), k, loose: loose.includes(it) });
   }));
   return { items: out, ground: g };

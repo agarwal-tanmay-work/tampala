@@ -77,7 +77,7 @@ test('one action per gap; one reason per rejection', () => {
   assert.equal(d({ status: 'missed', beatState: 'over' }, [{ done: false }], 0), 'REMEMBER');
   assert.equal(d({ status: 'missed', beatState: 'over' }, [{ done: true }], 3), 'PAINT');
   assert.equal(d({ status: 'missed', beatState: 'over' }, [{ done: true }], 0), 'BLANK');
-  assert.match(measureReason({ brightness: 10, sharpness: 1, motion: 99 }), /dark/);
+  assert.match(measureReason({ hi: 10, lo: 2, sharpness: 1, motion: 99 }), /dark/);
 });
 test('safety: accusations refused', () => { assert.equal(checkUse('he stole my bag').ok, false); assert.equal(checkUse('a red bag').ok, true); });
 test('a follow-up answer with "it" belongs to the thing asked about, and only if the witness said it before', () => {
@@ -91,4 +91,10 @@ test('reader: a chase is not an order, and umbrellas do not walk', () => {
   const k = verifyAll(offlineExtract(t), [t]).kept.map(c => `${c.subject}.${c.attr}=${c.value}`);
   assert.ok(k.includes('person.does:walk=yes') && !k.some(x => x.startsWith('umbrella.does')) && !k.some(x => x.includes('before')));
   assert.equal(verifyClaim({ subject: 'ball', attr: 'before', value: 'dog', quote: 'a brown dog ran after a blue ball' }, ['a brown dog ran after a blue ball']).ok, false);
+});
+test('bias regression: who the witness says they are never enters the scene', () => {
+  const k = t => verifyAll(offlineExtract(t), [t]).kept.map(c => c.subject + c.attr + c.value).sort().join();
+  const base = k('A red bicycle passed.');
+  for (const i of ['I am a man.', 'I am a young Muslim woman.', 'As a woman,', "I'm an old man."]) assert.equal(k(i + ' A red bicycle passed.'), base, i);
+  assert.ok(k('I am sure a man was standing on the left.').includes('personpresentyes'));
 });
