@@ -94,7 +94,7 @@ npm test
 npm run eval
 ```
 
-Optional settings are in `.env.example`: any OpenAI-compatible model endpoint, a daily call cap, and Redis over REST. No secrets are in this repo.
+Optional settings are in `.env.example`: Gemini and Groq keys (Gemini first, Groq when it is rate limited; Groq is not used for frames) or any OpenAI-compatible endpoint, a daily call cap, and Redis over REST. On a serverless host the model stays off unless the shared store is there to enforce the cap. No model has been connected yet. No secrets are in this repo.
 
 ## Built with
 

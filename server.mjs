@@ -1,7 +1,7 @@
 // One command, no install: `node server.mjs`
 import http from 'node:http'; import fs from 'node:fs/promises'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
-try { process.loadEnvFile('.env'); } catch {}
+for (const f of ['.env', '.env.local']) try { process.loadEnvFile(f); } catch {}
 const { default: api } = await import('./lib/handler.js');
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
 http.createServer(async (req, res) => {
