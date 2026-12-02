@@ -86,3 +86,9 @@ test('a follow-up answer with "it" belongs to the thing asked about, and only if
   assert.ok(k.includes('umbrellacolouryellow') && k.includes('umbrellaplaceleft'));
   assert.equal(verifyAll(L, [t]).kept.length, 0);
 });
+test('reader: a chase is not an order, and umbrellas do not walk', () => {
+  const t = 'A person with a yellow umbrella walked in. Then a brown dog ran after a blue ball.';
+  const k = verifyAll(offlineExtract(t), [t]).kept.map(c => `${c.subject}.${c.attr}=${c.value}`);
+  assert.ok(k.includes('person.does:walk=yes') && !k.some(x => x.startsWith('umbrella.does')) && !k.some(x => x.includes('before')));
+  assert.equal(verifyClaim({ subject: 'ball', attr: 'before', value: 'dog', quote: 'a brown dog ran after a blue ball' }, ['a brown dog ran after a blue ball']).ok, false);
+});

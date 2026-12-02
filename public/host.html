@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tampala crew</title><link rel="stylesheet" href="/style.css"></head>
+<body><header class="top"><a class="brand" href="/">Tampala</a><span class="soft" id="engine"></span></header>
+<main class="narrow" id="make"><h2>Start a crew</h2><p>Name the moment and the shots you want. Phones join by scanning a code, and Tampala directs them.</p>
+  <label>The moment<input type="text" id="title" maxlength="80" placeholder="Aarav and friends’ picnic"></label>
+  <div class="row"><button id="plan">Suggest shots</button><span class="small soft" id="pmsg"></span></div>
+  <label>Shots, one per line<textarea id="beats" maxlength="400" placeholder="Everyone arriving&#10;The cake&#10;The last song"></textarea></label>
+  <p class="soft small">Everything in a room deletes itself after 24 hours, or when you press delete.</p><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="open">Open the room</button></div></main>
+<main id="room" hidden><div class="two"><div><h2 id="rt"></h2><p id="phase" class="soft"></p><div id="shots"></div>
+    <div class="row"><button class="go" id="film">Make the film</button><button class="stop" id="del">Delete this room</button></div><p class="err" id="err2" role="alert"></p></div>
+  <div><h3>Scan to join</h3><img class="qr" id="qr" alt="Code to join this room"><p class="small"><a id="link"></a></p><h3>Phones</h3><div id="phones" class="small"></div><h3 style="margin-top:20px">What the harness is doing</h3><div class="log" id="log"></div></div></div>
+  <div id="out" hidden><h2>The film</h2><div id="player"></div><div id="paintings"></div><h2 style="margin-top:30px">The ledger</h2><div id="ledger"></div></div></main>
+<script type="module">
+import { $, esc, api, ledgerTable, filmBox, tapScene } from '/ui/common.js'; import { loadClips } from '/ui/film.js'; import qrcode from '/vendor/qrcode.js';
+api('health').then(h => $('#engine').textContent = h.model ? 'AI reader, checked by code' : 'Rule-based reader (no AI model connected)').catch(() => {});
+let R = null;
+$('#plan').onclick = async () => { try { const p = await api('plan', { title: $('#title').value }); $('#beats').value = p.shots.join('\n'); $('#pmsg').textContent = p.engine === 'model' ? 'Suggested by the AI. Edit freely.' : 'A standard plan. Edit freely.'; } catch (e) { $('#pmsg').textContent = e.message; } };
+$('#open').onclick = async () => { try { R = await api('rooms', { title: $('#title').value, beats: $('#beats').value.split('\n') }); history.replaceState(null, '', `#${R.id}.${R.host}`); start(); } catch (e) { $('#err').textContent = e.message; } };
+const h = location.hash.slice(1).split('.'); if (h.length === 2) { R = { id: h[0], host: h[1] }; start(); }
+function start() { $('#make').hidden = true; $('#room').hidden = false; const url = `${location.origin}/join#${R.id}`; const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#qr').src = q.createDataURL(6, 2); $('#link').href = url; $('#link').textContent = url; poll(); }
+const word = { upcoming: 'not yet', live: 'happening now', over: 'over' }, st = { open: 'waiting for a phone', assigned: 'being filmed', filmed: 'filmed', missed: 'not filmed' }; let last = '', timer;
+async function poll() {
+  clearTimeout(timer); try { const v = await api(`rooms/${R.id}/view`, { host: R.host }); render(v); $('#err2').textContent = ''; } catch (e) { $('#err2').textContent = e.message; if (e.status === 404 || e.status === 403) return; } timer = setTimeout(poll, 2500);
+}
+function render(v) {
+  $('#rt').textContent = v.title; $('#phase').textContent = v.phase === 'film' ? 'Filming. Mark each shot as it starts and ends.' : v.phase === 'remember' ? 'Over. Tampala is asking each witness, privately, about what was not filmed.' : 'Every shot was filmed.';
+  const html = v.shots.map(s => { const b = v.beats.find(b => b.id === s.id); return `<div class="shot"><b>${esc(s.title)}</b><div class="small">${word[s.state]}, ${st[s.status]}${s.phone ? ` by phone ${esc(s.phone)}, ${Math.ceil(s.left / 1000)} s left` : ''}</div><div class="small"><b>${b.action}</b>: ${esc(b.why)}</div>${s.status === 'filmed' ? '' : `<div class="row"><button data-s="${s.id}" data-v="live" ${s.state === 'live' ? 'disabled' : ''}>Happening now</button><button data-s="${s.id}" data-v="over" ${s.state === 'over' ? 'disabled' : ''}>It’s over</button></div>`}</div>`; }).join('');
+  if (html !== last) { last = html; $('#shots').innerHTML = html; $('#shots').querySelectorAll('button').forEach(b => b.onclick = async () => { b.disabled = true; await api(`rooms/${R.id}/beat`, { host: R.host, shot: b.dataset.s, state: b.dataset.v }).catch(e => $('#err2').textContent = e.message); poll(); }); }
+  $('#phones').innerHTML = v.phones.length ? v.phones.map(p => `<div>Phone ${esc(p.tag)}: ${p.stopped ? 'stopped' : p.done ? 'finished' : p.here ? 'here' : 'away'}${p.answers ? `, ${p.answers} answers` : ''}</div>`).join('') : 'Nobody yet.';
+  const L = $('#log'), t = v.log.map(l => esc(l.x).replace(/^([A-Z]{3,})/, '<b>$1</b>')).join('\n'); if (L.innerHTML !== t) { L.innerHTML = t; L.scrollTop = 1e6; }
+}
+$('#film').onclick = async () => {
+  try { const f = await api(`rooms/${R.id}/film`, { host: R.host }); for (const b of f.beats) b.conflicts = f.ledger.filter(c => c.beat === b.id && c.state === 'conflict'); $('#out').hidden = false;
+    await filmBox($('#player'), f, await loadClips(f, R.host)); $('#ledger').innerHTML = f.ledger.length ? ledgerTable(f.ledger) : '<p>No memories were needed.</p>';
+    $('#paintings').innerHTML = f.beats.filter(b => b.scene.length).map(b => `<h3 style="margin-top:20px">${esc(b.title)}, painted from memory</h3><canvas class="film" data-b="${b.id}"></canvas><div class="note" data-n="${b.id}">Tap something in the picture.</div>`).join('');
+    for (const b of f.beats.filter(b => b.scene.length)) tapScene(document.querySelector(`[data-b=${b.id}]`), document.querySelector(`[data-n=${b.id}]`), b.scene, f.names); $('#out').scrollIntoView(); } catch (e) { $('#err2').textContent = e.message; }
+};
+$('#del').onclick = async () => { if (!confirm('Delete this room, every clip and every answer? This cannot be undone.')) return; try { await api(`rooms/${R.id}/delete`, { host: R.host }); location.href = '/'; } catch (e) { $('#err2').textContent = e.message; } };
+</script></body></html>

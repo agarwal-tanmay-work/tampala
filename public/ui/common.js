@@ -11,7 +11,7 @@ export const attrName = a => a.startsWith('does:') ? a.slice(5) : ATTR[a] || a;
 export const stateName = { painted: 'agreed', pencil: 'one memory', conflict: 'disagree', blank: 'blank' };
 const val = v => ({ yes: 'yes', no: 'no' }[v] || v.replace('+', ' and '));
 export function ledgerTable(ledger) {
-  return `<div class="scroll"><table><thead><tr><th>Thing</th><th>Detail</th><th>Said</th><th>State</th></tr></thead><tbody>${ledger.map(c => `<tr><td>${esc(c.attr === 'order' ? c.subject.replace('>', ' / ') : c.word || c.subject)}</td><td>${esc(attrName(c.attr))}</td><td>${c.values.map(v => `${esc(val(v.value))} <span class="soft">(${v.by.map(b => esc(b.label || b.id)).join(', ')}${v.by.some(b => b.hedged) ? ', unsure' : ''})</span>`).join('<br>')}</td><td class="st ${c.state}">${stateName[c.state]}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table><thead><tr><th>Thing</th><th>Detail</th><th>Said</th><th>State</th></tr></thead><tbody>${ledger.map(c => `<tr><td>${esc(c.attr === 'order' ? c.subject.replace('>', ' / ') : c.word || c.subject)}</td><td>${esc(attrName(c.attr))}</td><td>${c.values.map(v => `${esc(val(v.value))} <span class="soft">(${v.by.map(b => esc(b.label || b.id) + (b.hedged ? ', unsure' : '')).join('; ')})</span>`).join('<br>')}</td><td class="st ${c.state}">${stateName[c.state]}</td></tr>`).join('')}</tbody></table></div>`;
 }
 // Tap anything in the painting to see who supports it.
 export function tapScene(canvas, out, scene, names) {

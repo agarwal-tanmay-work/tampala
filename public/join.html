@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join a Tampala crew</title><link rel="stylesheet" href="/style.css"></head>
+<body><header class="top"><span class="brand">Tampala</span><span class="soft" id="tag"></span></header>
+<main class="narrow">
+  <section id="j1"><h2>Join the crew</h2><p>Tampala may ask you to film a 5 second clip, and later ask what you remember. You can stop or delete everything at any time.</p>
+    <label class="check"><input type="checkbox" id="ok"><span>I was there. I agree that my clips (no sound) and answers can be used in this film, seen by the host and the others here, and deleted after 24 hours. If an AI model is connected, four small frames of a clip and my answers are read by it. I will not film anyone who has not agreed.</span></label>
+    <label class="check"><input type="checkbox" id="cam"><span>My camera can be used when I press record. Leave this off to only share memories.</span></label>
+    <p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="join" disabled>Join</button></div></section>
+  <section id="j2" hidden><p class="q" id="msg">Waiting for your first shot.</p>
+    <div id="shoot" hidden><div class="note"><b>Your shot:</b> <span id="what"></span><div class="small soft"><span id="left"></span></div></div><video class="cam" id="v" playsinline muted></video><div class="bar"><i id="rb"></i></div><div class="row"><button class="go" id="rec">Film 5 seconds</button></div></div>
+    <div id="talk" hidden><textarea id="a" aria-label="Your answer" placeholder="In your own words"></textarea><div class="row"><button class="go" id="send">Send</button><button id="idk">I don’t know</button></div></div>
+    <p class="err" id="err2" role="status"></p><div id="mine"></div>
+    <div id="done" hidden><div class="row"><button class="go" id="watch">Watch the film so far</button></div><div id="film"></div></div>
+    <div class="row" style="margin-top:40px"><button class="stop" id="stop">Stop</button><button class="stop" id="leave">Delete everything I gave</button></div></section>
+  <section id="j3" hidden><h2>Deleted.</h2><p>Your clips and answers are gone from this room.</p></section>
+</main>
+<script type="module">
+import { $, esc, api, filmBox, attrName } from '/ui/common.js'; import { openCamera, closeCamera, record } from '/ui/camera.js'; import { loadClips } from '/ui/film.js';
+const room = location.hash.slice(1).replace(/[^a-z0-9]/g, ''), K = 'tampala:' + room; let token = sessionStorage.getItem(K), stream = null, busy = false, cur = null, timer, gone = false;
+const err = t => $('#err2').textContent = t || '';
+$('#ok').onchange = e => $('#join').disabled = !e.target.checked; if (!room) $('#err').textContent = 'This link has no room in it. Scan the code again.';
+$('#join').onclick = async () => {
+  let cam = $('#cam').checked; if (cam) { try { stream = await openCamera($('#v')); } catch { cam = false; $('#err').textContent = 'No camera, so you will only be asked to remember.'; } }
+  try { const j = await api(`rooms/${room}/join`, { consent: true, canFilm: cam }); token = j.token; sessionStorage.setItem(K, token); sessionStorage.setItem(K + ':cam', cam ? '1' : ''); start(); } catch (e) { $('#err').textContent = e.message; closeCamera(stream); }
+};
+if (token && room) start();
+async function start() { $('#j1').hidden = true; $('#j2').hidden = false; if (!stream && sessionStorage.getItem(K + ':cam')) try { stream = await openCamera($('#v')); } catch {} poll(); }
+async function poll() { clearTimeout(timer); if (gone) return; if (!busy) try { render(await api(`rooms/${room}/poll`, { token, canFilm: !!stream })); } catch (e) { if (e.status === 403 || e.status === 404) { sessionStorage.removeItem(K); $('#msg').textContent = e.message; closeCamera(stream); return; } err(e.message); } timer = setTimeout(poll, 2000); }
+function render(s) {
+  cur = s; $('#tag').textContent = `You are phone ${s.tag}`; const shot = !!(s.shot && stream && !s.stopped); $('#shoot').hidden = !shot; $('#talk').hidden = !s.question; $('#done').hidden = !s.done || s.stopped;
+  if (shot) { $('#msg').textContent = 'You’re up.'; $('#what').textContent = s.shot.title; $('#left').textContent = `${Math.ceil(s.shot.left / 1000)} seconds before it goes to someone else`; }
+  else $('#msg').textContent = s.stopped ? 'You stopped. Nothing more will be asked.' : s.question || (s.done ? 'Thank you. That is everything.' : s.phase === 'film' ? 'Stand by. We’ll call you when you’re needed.' : 'Every shot was filmed.');
+  $('#mine').innerHTML = s.claims.length ? `<p class="small soft">Read from your words. Remove anything that is wrong.</p><ul class="chips">${s.claims.map(c => c.attr === 'present' && s.claims.some(d => d.subject === c.subject && d.attr !== 'present') ? '' : `<li class="${c.withdrawn ? 'off' : ''}">${esc(c.subject)}${c.attr === 'present' ? (c.value === 'no' ? ' was not there' : '') : c.attr === 'before' ? ' before ' + esc(c.value) : `, ${esc(attrName(c.attr))}${c.attr.startsWith('does:') ? '' : ': ' + esc(c.value)}`}<button class="link" data-i="${c.i}">${c.withdrawn ? 'restore' : 'remove'}</button></li>`).join('')}</ul>` : '';
+  $('#mine').querySelectorAll('button').forEach(b => b.onclick = async () => { try { render(await api(`rooms/${room}/withdraw`, { token, i: +b.dataset.i })); } catch (e) { err(e.message); } });
+}
+$('#rec').onclick = async () => {
+  if (!cur?.shot) return; busy = true; $('#rec').disabled = true; err('Recording. Hold still.'); const shot = cur.shot.id;
+  try { const r = await record(stream, $('#v'), 5000, t => $('#rb').style.transform = `scaleX(${t})`); err('Checking.'); const o = await api(`rooms/${room}/clip`, { token, shot, clip: r.dataUrl, metrics: r.metrics, frames: r.frames }); err(o.ok ? 'Got it. Thank you!' : o.gone ? o.reason : `${o.reason} ${o.left} ${o.left === 1 ? 'try' : 'tries'} left.`); }
+  catch (e) { err(e.message); } busy = false; $('#rec').disabled = false; poll();
+};
+async function answer(t) { if (!t) return err('Say something, or press “I don’t know”.'); busy = true; $('#send').disabled = $('#idk').disabled = true; err(); try { const s = await api(`rooms/${room}/answer`, { token, answer: t }); if (s.refusedUse) err(s.refusedUse); else { $('#a').value = ''; render(s); } } catch (e) { err(e.message); } busy = false; $('#send').disabled = $('#idk').disabled = false; }
+$('#send').onclick = () => answer($('#a').value.trim()); $('#idk').onclick = () => answer("I don't know");
+$('#stop').onclick = async () => { closeCamera(stream); stream = null; try { render(await api(`rooms/${room}/stop`, { token })); } catch (e) { err(e.message); } };
+$('#leave').onclick = async () => { if (!confirm('Delete your clips and answers? This cannot be undone.')) return; try { await api(`rooms/${room}/leave`, { token }); gone = true; closeCamera(stream); sessionStorage.removeItem(K); $('#j2').hidden = true; $('#j3').hidden = false; } catch (e) { err(e.message); } };
+$('#watch').onclick = async () => { try { const f = await api(`rooms/${room}/film`, { token }); for (const b of f.beats) b.conflicts = f.ledger.filter(c => c.beat === b.id && c.state === 'conflict'); await filmBox($('#film'), f, await loadClips(f, token)); } catch (e) { err(e.message); } };
+</script></body></html>

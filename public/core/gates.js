@@ -36,6 +36,7 @@ export function verifyClaim(c, texts) {
     const other = String(value).toLowerCase(), has = k => sw.some(w => subjectOf(w) === k || singular(w) === k);
     if (!has(subj) || !has(other) || subj === other) return no('order names something not in the quote');
     if (!/\b(before|after|then|first|next|later|followed)\b/i.test(src)) return no('no order word in the quote');
+    if (/\b(run|runs|ran|running|chas\w+) after\b/i.test(src) && !/\b(before|first|next|later|followed)\b/i.test(src)) return no('a chase is not an order');
     return { ok: true, claim: { subject: subj, attr, value: other, quote, hedged: HEDGE.test(src), word: subj } };
   }
   const word = all.find(w => known ? subjectOf(w) === subj : singular(w) === subj || w === subj);

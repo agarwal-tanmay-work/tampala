@@ -1,5 +1,7 @@
 // Rule-based reader, used when no model is configured or the daily cap is reached. Always labelled in the UI.
 import { clauses, words, subjectOf, colourOf, actionOf, numberOf, placeOf, negated, DONT_KNOW, sentences } from './lexicon.js';
+const LIVING = new Set(['person', 'cyclist', 'dog', 'cat', 'bird']), LIVING_ONLY = new Set(['run', 'walk', 'sit', 'stand', 'jump', 'dance', 'sing', 'wave', 'bark', 'carry', 'give', 'throw', 'blow', 'cut', 'laugh', 'clap', 'sleep', 'play']);
+const CHASE = /\b(run|runs|ran|running|go|goes|going|chase|chases|chasing|look|looks|looking|looked)\s*$/i;
 export function offlineExtract(text, about = null) { // about: the thing a follow-up question was about
   if (DONT_KNOW.test(text)) return [];
   const out = []; let last = about ? { s: about, w: about } : null;
@@ -22,7 +24,7 @@ export function offlineExtract(text, about = null) { // about: the thing a follo
         const t = after || before || subs[0]; add(t.s, 'colour', c, cl);
       }
       if (n) { const t = subs.find(x => x.i > i && x.i - i <= 2); if (t) add(t.s, 'count', n, cl); }
-      if (a) { const t = [...subs].reverse().find(x => x.i < i) || subs[0]; add(t.s, 'does:' + a, 'yes', cl); }
+      if (a) { const pre = [...subs].reverse().filter(x => x.i < i), t = (LIVING_ONLY.has(a) && (pre.find(x => LIVING.has(x.s)) || subs.find(x => LIVING.has(x.s)))) || pre[0] || subs[0]; add(t.s, 'does:' + a, 'yes', cl); }
     });
     const p = placeOf(cl); if (p) add(subs[0].s, 'place', p, cl);
   }
@@ -34,7 +36,7 @@ export function offlineExtract(text, about = null) { // about: the thing a follo
 function order(text) {
   const out = [];
   for (const s of sentences(text)) {
-    const m = s.match(/^(.*?)\b(before|after)\b(.*)$/i); if (!m) continue;
+    const m = s.match(/^(.*?)\b(before|after)\b(.*)$/i); if (!m || CHASE.test(m[1])) continue; // "ran after a ball" is a chase, not an order
     const a = words(m[1]).map(subjectOf).filter(Boolean)[0], b = words(m[3]).map(subjectOf).filter(Boolean)[0];
     if (a && b && a !== b) out.push(m[2].toLowerCase() === 'before' ? { subject: a, attr: 'before', value: b, quote: s } : { subject: b, attr: 'before', value: a, quote: s });
   }

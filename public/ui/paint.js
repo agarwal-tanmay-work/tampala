@@ -68,8 +68,8 @@ export function layout(scene, W, H) {
   for (const it of loose) bands[['middle', 'left', 'right'].sort((a, b) => bands[a].length - bands[b].length)[0]].push(it);
   const out = [], bw = W / 3;
   ['left', 'middle', 'right'].forEach((b, bi) => bands[b].forEach((it, i) => {
-    const n = bands[b].length, k = Math.min(H / (tall ? 520 : 330), bw / (Math.min(n, 2) * 118)) * (n > 3 ? 0.8 : 1);
-    const col = i % 2, row = Math.floor(i / 2), x = bi * bw + bw * (n === 1 ? 0.5 : col ? 0.73 : 0.28), y = g - row * H * (tall ? 0.16 : 0.27) + (SKY.has(it.subject) ? -H * 0.2 : 0) + (col ? H * 0.05 : 0);
+    const n = bands[b].length, per = tall ? 1 : 3, cols = Math.min(n, per), k = Math.min(H / (tall ? 620 : 330), bw / (cols * 112), tall ? H / (Math.max(n, 2) * 250) : 9);
+    const col = i % per, row = Math.floor(i / per), x = bi * bw + bw * (col + 0.5) / cols, y = g - row * H * (tall ? 0.17 : 0.34) + (SKY.has(it.subject) && !tall ? -H * 0.2 : 0);
     out.push({ it, x, y: Math.max(y, 165 * k + H * 0.08), k, loose: loose.includes(it) });
   }));
   return { items: out, ground: g };
@@ -90,11 +90,11 @@ export function prepareScene(scene, W, H) {
     const act = it.does.find(d => d.state === 'painted' && d.value === 'yes' && ['run', 'ride', 'fly', 'pass', 'roll', 'walk'].includes(d.action));
     for (let i = 0; i < n; i++) drawThing(cx, it.subject, x + (i - (n - 1) / 2) * 34 * k, y, k * (n > 1 ? 0.8 : 1), m, seed + i, it.word);
     if (act) { const rc = rough.canvas(c); for (let i = 0; i < 3; i++) rc.line(x - 62 * k, y - (20 + i * 16) * k, x - (86 - i * 5) * k, y - (20 + i * 16) * k, { seed: seed + i, stroke: INK, strokeWidth: 1.6 }); }
-    cx.fillStyle = GRAPHITE; cx.textAlign = 'center'; cx.font = `${Math.max(13, 15 * k)}px Kalam, cursive`;
+    cx.fillStyle = GRAPHITE; cx.textAlign = 'center'; cx.font = `${Math.max(17, 15 * k)}px Kalam, cursive`;
     const notes = [];
     if (m.dash) notes.push(it.present.state === 'conflict' ? 'disagreed' : 'one memory');
     if (it.colour.state === 'pencil') notes.push(it.colour.value.replace('+', ' and ') + '?'); else if (it.colour.state === 'conflict') notes.push(it.colour.values.map(v => v.value).join(' or ') + '?');
-    if (notes.length) cx.fillText(notes.join(', '), x, y + 18 * Math.max(k, 0.9));
+    notes.forEach((t, i) => cx.fillText(t, x, y + (18 + i * 17) * Math.max(k, 1), 118 * k));
     return { c, it, x, y, k, loose };
   });
   return {
