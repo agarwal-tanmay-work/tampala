@@ -1,6 +1,7 @@
 # Tampala
 
-**Live link:** not deployed yet. Until then: `git clone https://github.com/agarwal-tanmay-work/tampala && cd tampala && node server.mjs`, then open http://localhost:3000 (Node 20.12 or newer, nothing to install).
+**Live link:** https://tampala.vercel.app (crew rooms need the shared store, which is not connected yet; `/solo` works now)
+**Or run it:** `git clone https://github.com/agarwal-tanmay-work/tampala && cd tampala && node server.mjs`, then open http://localhost:3000 (Node 20.12 or newer, nothing to install).
 **Demo video:** not recorded yet.
 
 > Film it, remember it, or leave it blank. Never invent it.
