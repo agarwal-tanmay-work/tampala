@@ -109,7 +109,7 @@ The gain over the counting rule is small (0.3% to 2.6%); over random it is 21% t
 - "Agreed" means separate people said the same thing. It does not mean true. **Witnesses can agree and be wrong**, and then Tampala paints it. Our planted mistakes rarely coincide, which flatters the zero.
 - Tampala paints fewer details than a model asked directly. That is the trade.
 - We have not tested whether the film changes anyone's memory.
-- Not tested on real phones or with real witnesses. Browser tests used a stand-in camera, and crew rooms were checked on the live link by script with two simulated phones.
+- Not tested on physical phones, with a real crowd, or with real witnesses. The live crew flow was run end to end with two emulated Pixel phones and Chromium's test camera: one phone called up, a 5 second recording kept, both interviewed, film played, one phone deleted everything, room deleted. A test camera shows a test pattern, not a scene.
 - Hiding who a witness is covers common forms, not every way of saying it.
 - The blur and shake thresholds are our guesses.
 - The film's movement direction is a drawing choice, and the label says so.
